@@ -1,0 +1,32 @@
+{
+  "name": "cryptgame-backend",
+  "version": "1.0.0",
+  "description": "Backend server for CryptGame cipher application",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": [
+    "cipher",
+    "encryption",
+    "decryption",
+    "caesar",
+    "polybius",
+    "railfence",
+    "transposition"
+  ],
+  "author": {
+    "name": "Yash Jha",
+    "url": "https://www.linkedin.com/in/yashjha024/"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
+  }
+}
+
