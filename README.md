@@ -1,347 +1,334 @@
-# CryptGame - Cipher Encryption & Decryption Tool + Game
+# CryptGame
 
-A modern web application for encrypting and decrypting text using various classical cipher algorithms. Built with React, Express.js, and Framer Motion. Now featuring **CipherQuest** - an interactive game mode to learn cryptography through gameplay!
+CryptGame is a React-based classical cryptography app with two modes:
+
+- **CipherQuest Game Mode**: a 15-level interactive cipher challenge.
+- **Cipher Utility Mode**: a tool for encrypting and decrypting text with supported classical ciphers.
+
+The app is deployed on Netlify:
+
+[https://cryptgame1.netlify.app](https://cryptgame1.netlify.app)
 
 ## Features
 
-### Utility Mode
-- **Caesar Cipher**: Classic substitution cipher with customizable shift value
-- **Polybius Cipher**: Grid-based substitution cipher system
-- **Rail Fence Cipher**: Transposition cipher using zigzag pattern
-- **Transposition Cipher**: Columnar transposition cipher with keyword
-- **Monoalphabetic Cipher**: Substitution cipher with 26-letter permutation key
-- **Vigenère Cipher**: Polyalphabetic cipher with repeating keyword
-- **Playfair Cipher**: Digraphic substitution cipher using 5x5 matrix
-- **Hill Cipher**: Matrix-based polygraphic cipher (2x2 or 3x3)
-- **Row/Column Transposition**: Classic columnar transposition with keyword
+### CipherQuest Game Mode
 
-### Game Mode: CipherQuest 🎮
-- **15 Progressive Levels**: Start easy, master advanced ciphers
-- **Scoring System**: Earn points based on performance, speed, and efficiency
-- **Hints System**: Get help when stuck (with score penalty)
-- **Progress Tracking**: Save your progress with localStorage
-- **Beautiful Animations**: Engaging UI with Framer Motion
-- **9 Different Ciphers**: Learn all cipher types through gameplay
+- 15 progressive levels with increasing difficulty.
+- Encrypt and decrypt challenges across multiple cipher types.
+- Score calculation based on level, guesses remaining, hints used, and completion speed.
+- Hints with score penalties.
+- Progress saved in browser `localStorage`.
+- Animated interface built with Framer Motion.
+
+### Cipher Utility Mode
+
+Supported ciphers:
+
+- Caesar Cipher
+- Polybius Cipher
+- Rail Fence Cipher
+- Transposition Cipher
+- Monoalphabetic Cipher
+- Vigenere Cipher
+- Playfair Cipher
+- Hill Cipher
+- Row/Column Transposition
+
+## Tech Stack
+
+- **Frontend**: React, Create React App, Tailwind CSS, Framer Motion
+- **Local Backend**: Node.js, Express
+- **Production API**: Netlify Functions
+- **Deployment**: Netlify
+
+## Deployment Architecture
+
+The project originally used a React frontend with a local Express API at `http://localhost:8000`.
+
+For Netlify deployment, the API has been adapted into Netlify Functions:
+
+- `POST /encrypt`
+- `POST /decrypt`
+
+The deployed frontend calls these same-origin endpoints directly:
+
+```txt
+https://cryptgame1.netlify.app/encrypt
+https://cryptgame1.netlify.app/decrypt
+```
+
+Local development still supports the Express backend through the React proxy configuration in `frontend/package.json`:
+
+```json
+"proxy": "http://localhost:8000"
+```
+
+## Recent Deployment Fixes
+
+The Netlify deployment required a few changes:
+
+- Added `netlify.toml` with the frontend build command, publish directory, and function settings.
+- Added `netlify/functions/cipher.mts` to expose `/encrypt` and `/decrypt` as Netlify Functions.
+- Updated frontend API calls to use same-origin paths instead of `http://localhost:8000`.
+- Added a root `package.json` with a Netlify-compatible build script.
+- Added `.netlifyignore` to keep deploy uploads clean.
+- Fixed the `rowColumnTransposition` backend mapping bug caused by lowercase cipher normalization.
+- Removed unused frontend variables/imports so the production build compiles cleanly.
 
 ## Prerequisites
 
-- Node.js (v14 or higher)
-- npm or yarn
+- Node.js 20 or newer recommended
+- npm
 
-## Installation & Setup
+## Local Development
 
-### Backend Setup
+Run the backend in one terminal:
 
-1. Navigate to the backend directory:
 ```bash
 cd backend
-```
-
-2. Install dependencies:
-```bash
 npm install
-```
-
-3. Start the backend server:
-```bash
 npm start
 ```
 
-The backend server will run on `http://localhost:8000`
+The backend runs on:
 
-### Frontend Setup
+```txt
+http://localhost:8000
+```
 
-1. Navigate to the frontend directory:
+Run the frontend in another terminal:
+
 ```bash
 cd frontend
-```
-
-2. Install dependencies:
-```bash
 npm install
-```
-
-3. Start the development server:
-```bash
 npm start
 ```
 
-The frontend will run on `http://localhost:3000` and automatically open in your browser.
+The frontend runs on:
 
-## Usage
+```txt
+http://localhost:3000
+```
 
-### Starting the Application
+In local development, frontend requests to `/encrypt` and `/decrypt` are proxied to the Express backend.
 
-1. **Start the backend server** (in one terminal):
-   ```bash
-   cd backend
-   npm start
-   ```
+## Production Build
 
-2. **Start the frontend** (in another terminal):
-   ```bash
-   cd frontend
-   npm start
-   ```
+From the repository root:
 
-3. Open your browser and navigate to `http://localhost:3000`
+```bash
+npm run build
+```
 
-### Game Mode (Default)
+This installs frontend dependencies with `npm ci` and creates the production build in:
 
-When you first open the app, you'll see the **CipherQuest** landing page:
+```txt
+frontend/build
+```
 
-1. Click **"Start Game"** to begin your cipher adventure
-2. You'll start at Level 1 with 10 guesses
-3. Each level presents a challenge:
-   - **Encrypt Mode**: Given plaintext, encrypt it using the specified cipher
-   - **Decrypt Mode**: Given ciphertext, decrypt it to find the original message
-4. Enter your answer and click "Submit Answer"
-5. Earn points based on:
-   - Level difficulty
-   - Guesses remaining
-   - Hints used (fewer = better)
-   - Time taken (faster = better)
-6. Progress through 15 levels, unlocking new ciphers and challenges
-7. Your progress is automatically saved!
+You can also build only the frontend:
 
-**Game Features:**
-- **Guesses**: Start with 10 guesses at Level 1, decreasing by 2 each level (minimum 1)
-- **Hints**: Get help when stuck (up to 3 hints per level)
-- **Scoring**: Base score = 100 × level, multiplied by performance factors
-- **Progress**: Unlock levels sequentially, retry failed levels anytime
+```bash
+cd frontend
+npm run build
+```
 
-### Utility Mode
+## Netlify Configuration
 
-Switch to Utility Mode from the game or landing page:
+The main Netlify config lives in `netlify.toml`:
 
-1. Select a cipher type from the dropdown
-2. Enter the text you want to encrypt or decrypt
-3. If required, enter the key/shift value
-4. Click "Encrypt" or "Decrypt" to process the text
-5. View the result and use the copy or download buttons as needed
+```toml
+[build]
+  base = "."
+  command = "npm --prefix frontend ci && npm --prefix frontend run build"
+  publish = "frontend/build"
 
-## Cipher Details
+[functions]
+  directory = "netlify/functions"
+  included_files = ["backend/ciphers/**"]
+  node_bundler = "esbuild"
 
-### Caesar Cipher
-- **Requires**: Shift value (0-25)
-- **How it works**: Shifts each letter by the specified number of positions
-- **Example**: Shift 3, "HELLO" → "KHOOR"
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+```
 
-### Polybius Cipher
-- **Requires**: No key
-- **How it works**: Converts letters to number pairs based on a 5x5 grid
-- **Example**: "HELLO" → "23 15 31 31 34"
-
-### Rail Fence Cipher
-- **Requires**: Number of rails (rows)
-- **How it works**: Arranges text in a zigzag pattern across multiple rails
-- **Example**: 3 rails, "HELLO WORLD" → "HOREL OLWLD"
-
-### Transposition Cipher
-- **Requires**: Keyword
-- **How it works**: Rearranges columns based on alphabetical order of keyword
-- **Example**: Key "KEY", "HELLO" → "LOHLE"
-
-### Monoalphabetic Cipher
-- **Requires**: 26-letter permutation key (all letters A-Z in any order)
-- **How it works**: Maps each letter to a fixed substitution
-- **Example**: Key "ZYXWVUTSRQPONMLKJIHGFEDCBA", "HELLO" → "SVOOL"
-
-### Vigenère Cipher
-- **Requires**: Keyword
-- **How it works**: Uses repeating keyword to shift letters (polyalphabetic)
-- **Example**: Key "KEY", "HELLO" → "RIJVS"
-
-### Playfair Cipher
-- **Requires**: Keyword
-- **How it works**: Uses 5x5 matrix to encrypt digraphs (letter pairs)
-- **Note**: I and J share the same position in the matrix
-- **Example**: Key "KEYWORD", "HELLO" → "DM YZ ZB"
-
-### Hill Cipher
-- **Requires**: Key matrix (2x2 or 3x3 format: "2x2:1,2,3,4" or "3x3:1,2,3,4,5,6,7,8,9")
-- **How it works**: Uses matrix multiplication modulo 26
-- **Note**: Matrix must be invertible modulo 26
-- **Example**: 2x2 matrix "2x2:3,3,2,5", "HELLO" → "ZQZZX"
-
-### Row/Column Transposition
-- **Requires**: Keyword
-- **How it works**: Writes text row-wise, reads columns by keyword order
-- **Example**: Key "CIPHER", "HELLO WORLD" → "HLOOL ELWRD"
+The redirect supports client-side routing by sending unknown paths back to `index.html`.
 
 ## API Endpoints
 
-### Backend API
+### `POST /encrypt`
 
-- `GET /health` - Health check endpoint
-- `GET /ciphers` - Get list of supported ciphers with descriptions
-- `POST /encrypt` - Encrypt text
-  ```json
-  {
-    "text": "Hello World",
-    "cipher_type": "caesar",
-    "key": "3"
-  }
-  ```
-- `POST /decrypt` - Decrypt text
-  ```json
-  {
-    "text": "KHOOR ZRUOG",
-    "cipher_type": "caesar",
-    "key": "3"
-  }
-  ```
+Request:
+
+```json
+{
+  "text": "HELLO",
+  "cipher_type": "caesar",
+  "key": "3"
+}
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "cipherType": "caesar",
+  "originalText": "HELLO",
+  "result": "KHOOR",
+  "key": "3"
+}
+```
+
+### `POST /decrypt`
+
+Request:
+
+```json
+{
+  "text": "KHOOR",
+  "cipher_type": "caesar",
+  "key": "3"
+}
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "cipherType": "caesar",
+  "encryptedText": "KHOOR",
+  "result": "HELLO",
+  "key": "3"
+}
+```
+
+The local Express backend also includes:
+
+- `GET /health`
+- `GET /ciphers`
 
 ## Project Structure
 
-```
-CryptGame-main/
-├── backend/
-│   ├── ciphers/
-│   │   ├── caesar.js
-│   │   ├── polybius.js
-│   │   ├── railFence.js
-│   │   ├── transposition.js
-│   │   ├── monoalphabetic.js
-│   │   ├── playfair.js
-│   │   ├── hill.js
-│   │   ├── vigenere.js
-│   │   └── rowColumnTransposition.js
-│   ├── index.js
-│   └── package.json
-├── frontend/
-│   ├── public/
-│   │   └── index.html
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── CipherForm.js
-│   │   │   ├── CipherTool.js
-│   │   │   ├── CipherGame.js
-│   │   │   ├── GameLanding.js
-│   │   │   ├── ErrorAlert.js
-│   │   │   └── ResultDisplay.js
-│   │   ├── game/
-│   │   │   └── levels.js
-│   │   ├── App.js
-│   │   ├── App.css
-│   │   ├── index.js
-│   │   └── index.css
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── postcss.config.js
-└── README.md
-```
-
-## Game Mode: CipherQuest Details
-
-### Level Progression
-
-- **Levels 1-2**: Caesar Cipher (easy)
-- **Level 3**: Polybius Cipher
-- **Level 4**: Rail Fence Cipher
-- **Level 5**: Transposition Cipher
-- **Level 6**: Monoalphabetic Cipher
-- **Level 7**: Vigenère Cipher
-- **Level 8**: Playfair Cipher
-- **Level 9**: Row/Column Transposition
-- **Level 10**: Hill Cipher (2x2)
-- **Levels 11-15**: Advanced combinations and harder challenges
-
-### Scoring System
-
-Score calculation:
-```
-Base Score = 100 × Level
-Final Score = Base × GuessFactor × HintPenalty × TimeFactor
-
-Where:
-- GuessFactor = RemainingGuesses / TotalGuesses
-- HintPenalty = max(0.5, 1 - 0.2 × HintsUsed)
-- TimeFactor = max(0.5, 1.5 - TimeSeconds / 60)
+```txt
+CryptGame/
+|-- backend/
+|   |-- ciphers/
+|   |   |-- caesar.js
+|   |   |-- hill.js
+|   |   |-- monoalphabetic.js
+|   |   |-- playfair.js
+|   |   |-- polybius.js
+|   |   |-- railFence.js
+|   |   |-- rowColumnTransposition.js
+|   |   |-- transposition.js
+|   |   `-- vigenere.js
+|   |-- index.js
+|   `-- package.json
+|-- frontend/
+|   |-- public/
+|   |-- src/
+|   |   |-- components/
+|   |   |-- game/
+|   |   |-- App.js
+|   |   |-- App.css
+|   |   |-- index.js
+|   |   `-- index.css
+|   |-- package.json
+|   |-- package-lock.json
+|   |-- postcss.config.js
+|   `-- tailwind.config.js
+|-- netlify/
+|   `-- functions/
+|       `-- cipher.mts
+|-- .netlifyignore
+|-- netlify.toml
+|-- package.json
+`-- README.md
 ```
 
-**Bonus Achievements:**
-- 🌟 **Flawless**: Complete level with all guesses remaining and no hints
-- ⚡ **Speed Run**: Complete in under 30 seconds
-- 🎯 **Perfect Score**: Maximum possible points for the level
+## Cipher Key Requirements
 
-### Game Features
+- **Caesar**: numeric shift value.
+- **Polybius**: no key required.
+- **Rail Fence**: number of rails.
+- **Transposition**: keyword.
+- **Monoalphabetic**: 26-letter A-Z permutation.
+- **Vigenere**: keyword.
+- **Playfair**: keyword.
+- **Hill**: matrix key such as `2x2:3,3,2,5`.
+- **Row/Column Transposition**: keyword.
 
-- **Progress Persistence**: Your progress is saved in localStorage
-- **Level Unlocking**: Levels unlock sequentially as you complete them
-- **Retry System**: Failed levels can be retried without losing overall progress
-- **Hint System**: Get up to 3 hints per level (affects score)
-- **Timer**: Track your time (affects score on higher levels)
+## Game Progression
 
-### Extending the Game
-
-To add more levels or modify difficulty:
-
-1. Edit `frontend/src/game/levels.js`
-2. Modify `generateLevel(level)` function
-3. Adjust `CIPHER_DISTRIBUTION` array to change cipher order
-4. Update `SAMPLE_TEXTS` for different challenges
-5. Modify `generateKey()` to change key complexity
-
-## Technologies Used
-
-- **Frontend**: React, Framer Motion, Tailwind CSS
-- **Backend**: Node.js, Express.js
-- **Development**: Create React App, Nodemon
+- Levels 1-2: Caesar Cipher
+- Level 3: Polybius Cipher
+- Level 4: Rail Fence Cipher
+- Level 5: Transposition Cipher
+- Level 6: Monoalphabetic Cipher
+- Level 7: Vigenere Cipher
+- Level 8: Playfair Cipher
+- Level 9: Row/Column Transposition
+- Level 10: Hill Cipher
+- Levels 11-15: harder variants of advanced ciphers
 
 ## Troubleshooting
 
-### Backend won't start
-- Make sure port 8000 is not in use
-- Check that all dependencies are installed (`npm install` in backend directory)
+### Frontend cannot reach the API locally
 
-### Frontend won't start
-- Make sure port 3000 is not in use
-- Check that all dependencies are installed (`npm install` in frontend directory)
-- Make sure Tailwind CSS is properly configured
+Make sure the backend is running:
 
-### API Connection Issues
-- Ensure the backend server is running on port 8000
-- Check that CORS is enabled (already configured)
-- Verify the API URL in `frontend/src/App.js` matches your backend URL
+```bash
+cd backend
+npm start
+```
 
-### Game Progress Lost
-- Progress is stored in browser localStorage
-- Clearing browser data will reset progress
-- Use the "Reset Progress" button in-game to manually reset
+Then start the frontend:
 
-### Cipher Validation Errors
-- **Hill Cipher**: Ensure matrix is invertible modulo 26 (gcd(det, 26) = 1)
-- **Monoalphabetic**: Key must be exactly 26 unique letters
-- **Playfair**: I and J are treated as the same letter
-- Check key format requirements in the cipher descriptions above
+```bash
+cd frontend
+npm start
+```
+
+### Netlify function cannot find cipher modules
+
+Check that `netlify.toml` includes:
+
+```toml
+[functions]
+  included_files = ["backend/ciphers/**"]
+```
+
+### Row/Column Transposition is rejected
+
+The backend must register this cipher with the normalized lowercase key:
+
+```js
+rowcolumntransposition
+```
+
+### Game progress disappeared
+
+Progress is stored in browser `localStorage`. Clearing browser data or using a different browser/profile resets progress.
+
+## Verification
+
+The current deployment was verified with:
+
+- Local root production build: `npm run build`
+- Live site status check: `https://cryptgame1.netlify.app`
+- Live Caesar encryption test: `HELLO` with key `3` returns `KHOOR`
+- Live Row/Column Transposition endpoint test
 
 ## Author
 
 **Yash Jha**
 
 - LinkedIn: [@yashjha024](https://www.linkedin.com/in/yashjha024/)
-- Made with ❤️ for cryptography enthusiasts
 
 ## License
 
 ISC
-
-## Contributing
-
-Feel free to submit issues and enhancement requests!
-
-## Acknowledgments
-
-Special thanks to all the cryptography enthusiasts and learners who inspired this project.
-
-## Future Enhancements
-
-- [ ] Multiplayer cipher challenges
-- [ ] Leaderboard system
-- [ ] More cipher types (AES, RSA basics, etc.)
-- [ ] Cipher visualization tools
-- [ ] Export/import game progress
-- [ ] Achievement system
-- [ ] Daily challenges
-"# CryptGame" 
