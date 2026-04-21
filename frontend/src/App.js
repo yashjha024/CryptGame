@@ -23,14 +23,6 @@ function App() {
     setMode(MODES.TOOL);
   };
 
-  const handleBackToGame = () => {
-    setMode(MODES.GAME);
-  };
-
-  const handleBackToLanding = () => {
-    setMode(MODES.LANDING);
-  };
-
   return (
     <div className="App">
       <AnimatePresence mode="wait">

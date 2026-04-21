@@ -1,0 +1,14 @@
+[build]
+  base = "."
+  command = "npm --prefix frontend ci && npm --prefix frontend run build"
+  publish = "frontend/build"
+
+[functions]
+  directory = "netlify/functions"
+  included_files = ["backend/ciphers/**"]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

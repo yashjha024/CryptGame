@@ -2,6 +2,7 @@
   "name": "cryptgame-frontend",
   "version": "0.1.0",
   "private": true,
+  "proxy": "http://localhost:8000",
   "author": {
     "name": "Yash Jha",
     "url": "https://www.linkedin.com/in/yashjha024/"

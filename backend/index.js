@@ -31,7 +31,7 @@ const CIPHER_MODULES = {
   playfair: playfairCipher,
   hill: hillCipher,
   vigenere: vigenereCipher,
-  rowColumnTransposition: rowColumnTranspositionCipher
+  rowcolumntransposition: rowColumnTranspositionCipher
 };
 
 // Input validation middleware

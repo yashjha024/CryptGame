@@ -14,8 +14,7 @@ function CipherTool({ onBackToGame }) {
   const [isLoading, setIsLoading] = useState(false);
   const [lastOperation, setLastOperation] = useState('');
 
-  // API base URL - adjust based on your backend
-  const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+  const API_BASE = process.env.REACT_APP_API_URL || '';
 
   const handleCipherOperation = async (operation) => {
     if (!inputText.trim()) {

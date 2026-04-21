@@ -88,7 +88,6 @@ function pickCipherForLevel(level) {
  * Computes difficulty based on level and cipher
  */
 function computeDifficulty(level, cipher) {
-  const baseLength = 10 + (level * 3);
   const textIndex = Math.min(level - 1, SAMPLE_TEXTS.length - 1);
   return {
     textLength: SAMPLE_TEXTS[textIndex].length,
@@ -141,8 +140,6 @@ export function generateLevel(level) {
   const baseGuesses = Math.max(1, 10 - 2 * (level - 1));
   const guessesAllowed = Math.max(1, baseGuesses);
   
-  // Generate ciphertext or plaintext based on mode
-  let ciphertext = '';
   let challengeText = '';
   let answerText = '';
   

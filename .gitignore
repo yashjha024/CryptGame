@@ -38,4 +38,6 @@ coverage/
 
 # Misc
 .cache/
+.netlify/
+.deploy-netlify/
 
