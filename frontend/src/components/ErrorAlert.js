@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Alert } from './ui/Alert';
 
 const ErrorAlert = ({ message, onClose }) => {
   if (!message) return null;
@@ -7,34 +8,26 @@ const ErrorAlert = ({ message, onClose }) => {
   return (
     <AnimatePresence>
       <motion.div
-        className="mb-6"
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -5 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        transition={{ duration: 0.3 }}
+        exit={{ opacity: 0, y: -5 }}
+        transition={{ duration: 0.2 }}
       >
-        <div className="bg-red-50 border-l-4 border-red-500 rounded-lg p-4 shadow-md">
-          <div className="flex items-start">
-            <div className="flex-shrink-0">
-              <span className="text-red-500 text-xl">⚠️</span>
-            </div>
-            <div className="ml-3 flex-1">
-              <h3 className="text-sm font-semibold text-red-800">Error</h3>
-              <p className="mt-1 text-sm text-red-700">{message}</p>
-            </div>
-            {onClose && (
-              <motion.button
-                onClick={onClose}
-                className="ml-4 flex-shrink-0 text-red-500 hover:text-red-700 transition-colors"
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                aria-label="Close alert"
-              >
-                <span className="text-xl">×</span>
-              </motion.button>
-            )}
+        <Alert variant="destructive" className="flex items-start justify-between font-mono">
+          <div>
+            <span className="font-bold mr-2 uppercase tracking-widest">[ SYSTEM_ERROR ]</span>
+            <span className="text-sm">{message}</span>
           </div>
-        </div>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="ml-4 flex-shrink-0 hover:text-white transition-colors"
+              aria-label="Close alert"
+            >
+              [X]
+            </button>
+          )}
+        </Alert>
       </motion.div>
     </AnimatePresence>
   );

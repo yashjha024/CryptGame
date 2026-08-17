@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
+import { Button } from './ui/Button';
+import { Badge } from './ui/Badge';
+import { LoadingSpinner } from './ui/Loading';
 
 const ResultDisplay = ({ result, isLoading, operation, cipherType }) => {
   const [copied, setCopied] = useState(false);
@@ -28,110 +32,83 @@ const ResultDisplay = ({ result, isLoading, operation, cipherType }) => {
 
   if (isLoading) {
     return (
-      <motion.div
-        className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-      >
-        <div className="flex items-center justify-center py-12">
-          <motion.div
-            className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          />
-          <span className="ml-4 text-gray-600">Processing...</span>
-        </div>
-      </motion.div>
+      <Card className="h-full">
+        <CardContent className="flex items-center justify-center py-20 h-full">
+          <LoadingSpinner message="PROCESSING_DATA" />
+        </CardContent>
+      </Card>
     );
   }
 
   if (!result) {
     return (
-      <motion.div
-        className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-      >
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">Result</h2>
-        <div className="text-center py-12 text-gray-400">
-          <p className="text-lg">Your result will appear here</p>
-          <p className="text-sm mt-2">Select a cipher and enter text to get started</p>
-        </div>
-      </motion.div>
+      <Card className="h-full">
+        <CardHeader>
+          <CardTitle className="font-mono text-cryptic-muted">[ OUTPUT_STREAM ]</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col items-center justify-center py-20 text-cryptic-muted font-mono">
+          <p className="text-sm tracking-wider uppercase">WAITING_FOR_INPUT...</p>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <motion.div
-      className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-bold text-gray-800">Result</h2>
-        {operation && (
-          <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-semibold capitalize">
-            {operation}
-          </span>
-        )}
-      </div>
-
-      {cipherType && (
-        <div className="mb-4">
-          <span className="text-sm text-gray-600">Cipher: </span>
-          <span className="text-sm font-semibold text-gray-800 capitalize">{cipherType}</span>
-        </div>
-      )}
-
-      <div className="bg-gray-50 rounded-lg p-4 mb-4 min-h-[150px]">
-        <motion.pre
-          className="text-gray-800 whitespace-pre-wrap break-words font-mono text-sm"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-        >
-          {result}
-        </motion.pre>
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-3">
-        <motion.button
-          onClick={copyToClipboard}
-          className="flex-1 px-6 py-3 bg-green-600 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          {copied ? (
-            <>
-              <span>✓</span>
-              <span>Copied!</span>
-            </>
-          ) : (
-            <>
-              <span>📋</span>
-              <span>Copy Result</span>
-            </>
+    <Card className="h-full flex flex-col">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="font-mono text-cryptic-accent">[ OUTPUT_STREAM ]</CardTitle>
+        <div className="flex gap-2">
+          {operation && (
+            <Badge variant="primary" className="uppercase">{operation}</Badge>
           )}
-        </motion.button>
+          {cipherType && (
+            <Badge variant="outline" className="uppercase">{cipherType}</Badge>
+          )}
+        </div>
+      </CardHeader>
 
-        <motion.button
-          onClick={downloadResult}
-          className="flex-1 px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          <span>💾</span>
-          <span>Download</span>
-        </motion.button>
-      </div>
+      <CardContent className="flex-grow flex flex-col pt-4">
+        <div className="bg-cryptic-dark border border-cryptic-border rounded-sm p-4 mb-4 flex-grow relative">
+          <div className="absolute top-0 left-0 w-2 h-2 border-t border-l border-cryptic-muted"></div>
+          <div className="absolute top-0 right-0 w-2 h-2 border-t border-r border-cryptic-muted"></div>
+          <div className="absolute bottom-0 left-0 w-2 h-2 border-b border-l border-cryptic-muted"></div>
+          <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-cryptic-muted"></div>
+          
+          <motion.pre
+            className="text-cryptic-text whitespace-pre-wrap break-words font-mono text-sm uppercase"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2 }}
+          >
+            {result}
+          </motion.pre>
+        </div>
 
-      <div className="mt-4 pt-4 border-t border-gray-200">
-        <p className="text-xs text-gray-500">
-          Result length: {result.length} characters
-        </p>
-      </div>
-    </motion.div>
+        <div className="grid grid-cols-2 gap-3 mt-auto">
+          <Button
+            onClick={copyToClipboard}
+            variant={copied ? "primary" : "outline"}
+            className="font-mono uppercase tracking-widest text-xs"
+          >
+            {copied ? '[ COPIED ]' : 'COPY_TEXT'}
+          </Button>
+
+          <Button
+            onClick={downloadResult}
+            variant="outline"
+            className="font-mono uppercase tracking-widest text-xs"
+          >
+            EXPORT_FILE
+          </Button>
+        </div>
+
+        <div className="mt-4 pt-2 border-t border-cryptic-border">
+          <p className="text-[10px] font-mono text-cryptic-muted uppercase tracking-widest">
+            LENGTH: {result.length} CHARS
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
