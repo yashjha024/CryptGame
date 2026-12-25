@@ -5,9 +5,9 @@ CryptGame is a React-based classical cryptography app with two modes:
 - **CipherQuest Game Mode**: a 15-level interactive cipher challenge.
 - **Cipher Utility Mode**: a tool for encrypting and decrypting text with supported classical ciphers.
 
-The app is deployed on Netlify:
+Live on Vercel: [https://cryptgame-beta.vercel.app](https://cryptgame-beta.vercel.app)
 
-[https://cryptgame1.netlify.app](https://cryptgame1.netlify.app)
+An earlier version is on Netlify: [https://cryptgame1.netlify.app](https://cryptgame1.netlify.app)
 
 ## Features
 
@@ -132,6 +132,19 @@ You can also build only the frontend:
 cd frontend
 npm run build
 ```
+
+## Vercel Deployment
+
+One Vercel project (`cryptgame`) serves the site and the API. `vercel.json` sets the build,
+the security headers, and the rewrites from `/encrypt` and `/decrypt` to the functions in `api/`.
+Those share `backend/lib/webHandler.js` with the Netlify Function. Deploy from the repository root:
+
+```bash
+vercel deploy --prod
+```
+
+On Vercel the 120 requests per minute limit is counted per function instance, so it is best effort.
+A site-wide limit needs a Vercel Firewall rule.
 
 ## Netlify Configuration
 
