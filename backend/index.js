@@ -1,145 +1,75 @@
-// CryptGame Backend - Main Entry Point
+// CryptGame Backend - Main Entry Point (local development API)
+//
+// Production traffic is served by netlify/functions/cipher.mts. Both share the
+// validation, limits and error handling in ./lib/cipherApi so that behaviour
+// does not drift between environments.
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 
-// Import cipher modules
-const caesarCipher = require('./ciphers/caesar');
-const polybiusCipher = require('./ciphers/polybius');
-const railFenceCipher = require('./ciphers/railFence');
-const transpositionCipher = require('./ciphers/transposition');
-const monoalphabeticCipher = require('./ciphers/monoalphabetic');
-const playfairCipher = require('./ciphers/playfair');
-const hillCipher = require('./ciphers/hill');
-const vigenereCipher = require('./ciphers/vigenere');
-const rowColumnTranspositionCipher = require('./ciphers/rowColumnTransposition');
+const {
+  CIPHER_MODULES,
+  LIMITS,
+  RATE_LIMIT,
+  ERROR_CODES,
+  LOCAL_DEV_ORIGINS,
+  INTERNAL_ERROR_MESSAGE,
+  RATE_LIMIT_MESSAGE,
+  errorBody,
+  handleCipherRequest,
+  parseOriginList,
+  isOriginAllowed
+} = require('./lib/cipherApi');
 
 const app = express();
 // Fix port mismatch - use 8000 to match frontend expectations
 const PORT = process.env.PORT || 8000;
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+// Allowed browser origins: local CRA dev server plus any extra origins supplied
+// as a comma-separated CORS_ALLOWED_ORIGINS environment variable.
+const ALLOWED_ORIGINS = [...LOCAL_DEV_ORIGINS, ...parseOriginList(process.env.CORS_ALLOWED_ORIGINS)];
 
-// Available cipher types
-const CIPHER_MODULES = {
-  caesar: caesarCipher,
-  polybius: polybiusCipher,
-  railfence: railFenceCipher,
-  transposition: transpositionCipher,
-  monoalphabetic: monoalphabeticCipher,
-  playfair: playfairCipher,
-  hill: hillCipher,
-  vigenere: vigenereCipher,
-  rowcolumntransposition: rowColumnTranspositionCipher
-};
+// Security Middleware (Phase 1)
+app.disable('x-powered-by');
+app.use(helmet()); // Sets standard security headers
 
-// Input validation middleware
-const validateCipherInput = (req, res, next) => {
-  // Fix: Accept both cipherType and cipher_type from frontend
-  const { cipherType, cipher_type, text, key } = req.body;
-  const actualCipherType = cipherType || cipher_type;
-  
-  // Check required fields
-  if (!actualCipherType || !text) {
-    return res.status(400).json({
-      error: 'Missing required fields: cipherType and text are required'
-    });
-  }
-  
-  // Check if cipher type is supported
-  if (!CIPHER_MODULES[actualCipherType.toLowerCase()]) {
-    return res.status(400).json({
-      error: `Unsupported cipher type: ${actualCipherType}. Supported types: ${Object.keys(CIPHER_MODULES).join(', ')}`
-    });
-  }
-  
-  // Check if text is a string
-  if (typeof text !== 'string') {
-    return res.status(400).json({
-      error: 'Text must be a string'
-    });
-  }
-  
-  // Fix: Correct key requirements - most ciphers need keys, except polybius
-  const requiresKey = !['polybius'].includes(actualCipherType.toLowerCase());
-  
-  if (requiresKey && (!key && key !== 0 && key !== '')) {
-    return res.status(400).json({
-      error: `Cipher type '${actualCipherType}' requires a key parameter`
-    });
-  }
-  
-  // Store normalized cipher type for use in handlers
-  req.body.normalizedCipherType = actualCipherType.toLowerCase();
-  next();
+// Reject browser requests from origins outside the allow-list before doing any
+// work. Requests without an Origin header (curl, server-to-server) pass; CORS
+// is not access control. Same-origin requests are always allowed: the CRA dev
+// proxy rewrites Origin to its target (this server), as does any same-host page.
+app.use((req, res, next) => {
+  const selfOrigin = `${req.protocol}://${req.get('host')}`;
+  if (isOriginAllowed(req.headers.origin, [selfOrigin, ...ALLOWED_ORIGINS])) return next();
+  return res.status(403).json(errorBody(ERROR_CODES.ORIGIN_NOT_ALLOWED, 'Origin not allowed'));
+});
+app.use(cors({
+  origin: ALLOWED_ORIGINS, // Restrict to known origins
+  methods: ['GET', 'POST']
+}));
+app.use(express.json({ limit: LIMITS.MAX_BODY_BYTES })); // Strict payload limits to prevent resource exhaustion
+
+// Rate Limiting (Phase 1). Per-IP, in-memory: valid for this single local
+// process. If this server is ever deployed behind a proxy, configure
+// `app.set('trust proxy', ...)` so req.ip is the real client address.
+const cryptoLimiter = rateLimit({
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || RATE_LIMIT.WINDOW_MS,
+  limit: Number(process.env.RATE_LIMIT_MAX) || RATE_LIMIT.MAX_REQUESTS,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: errorBody(ERROR_CODES.RATE_LIMITED, RATE_LIMIT_MESSAGE)
+});
+
+const sendCipherResult = (operation) => (req, res) => {
+  const { status, body } = handleCipherRequest(operation, req.body);
+  res.status(status).json(body);
 };
 
 // POST /encrypt route
-app.post('/encrypt', validateCipherInput, (req, res) => {
-  try {
-    const { text, key, normalizedCipherType } = req.body;
-    const cipherModule = CIPHER_MODULES[normalizedCipherType];
-    
-    let result;
-    if (key !== undefined && key !== null) {
-      // Convert key to number for ciphers that need numeric keys
-      const processedKey = ['caesar', 'railfence'].includes(normalizedCipherType) 
-        ? (typeof key === 'string' ? parseInt(key, 10) : key)
-        : key;
-      result = cipherModule.encrypt(text, processedKey);
-    } else {
-      result = cipherModule.encrypt(text);
-    }
-    
-    // Fix: Frontend expects 'result' field
-    res.json({
-      success: true,
-      cipherType: normalizedCipherType,
-      originalText: text,
-      result: result, // Changed from encryptedText to result
-      key: key || null
-    });
-  } catch (error) {
-    res.status(500).json({
-      error: 'Encryption failed',
-      message: error.message
-    });
-  }
-});
+app.post('/encrypt', cryptoLimiter, sendCipherResult('encrypt'));
 
 // POST /decrypt route
-app.post('/decrypt', validateCipherInput, (req, res) => {
-  try {
-    const { text, key, normalizedCipherType } = req.body;
-    const cipherModule = CIPHER_MODULES[normalizedCipherType];
-    
-    let result;
-    if (key !== undefined && key !== null) {
-      // Convert key to number for ciphers that need numeric keys
-      const processedKey = ['caesar', 'railfence'].includes(normalizedCipherType) 
-        ? (typeof key === 'string' ? parseInt(key, 10) : key)
-        : key;
-      result = cipherModule.decrypt(text, processedKey);
-    } else {
-      result = cipherModule.decrypt(text);
-    }
-    
-    // Fix: Frontend expects 'result' field
-    res.json({
-      success: true,
-      cipherType: normalizedCipherType,
-      encryptedText: text,
-      result: result, // Changed from decryptedText to result
-      key: key || null
-    });
-  } catch (error) {
-    res.status(500).json({
-      error: 'Decryption failed',
-      message: error.message
-    });
-  }
-});
+app.post('/decrypt', cryptoLimiter, sendCipherResult('decrypt'));
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -168,32 +98,43 @@ app.get('/ciphers', (req, res) => {
   });
 });
 
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
-    error: 'Internal server error',
-    message: process.env.NODE_ENV === 'production' ? 'Something went wrong!' : err.message
-  });
-});
-
 // Handle 404 for unknown routes
 app.use((req, res) => {
-  res.status(404).json({
-    error: 'Route not found',
-    message: `The route ${req.method} ${req.path} does not exist`
-  });
+  res.status(404).json(errorBody(ERROR_CODES.NOT_FOUND, 'Route not found'));
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`CryptGame Backend Server Started on port ${PORT}`);
-  console.log(`Available endpoints:`);
-  console.log(`  GET  /health - Health check`);
-  console.log(`  GET  /ciphers - Get supported cipher types`);
-  console.log(`  POST /encrypt - Encrypt text`);
-  console.log(`  POST /decrypt - Decrypt text`);
-  console.log(`Supported ciphers: ${Object.keys(CIPHER_MODULES).join(', ')}`);
+// Standardized Error handling middleware (Fortified in Phase 1)
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  // Body-parser errors carry a `type`; map them to client errors.
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json(errorBody(ERROR_CODES.INVALID_JSON, 'Request body must be valid JSON'));
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json(errorBody(ERROR_CODES.PAYLOAD_TOO_LARGE, `Request body exceeds ${LIMITS.MAX_BODY_BYTES} bytes`));
+  }
+  if (err && Number.isInteger(err.status) && err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json(errorBody(ERROR_CODES.INVALID_REQUEST, 'Invalid request'));
+  }
+
+  // Log the internal error details server-side only
+  console.error(`[Server Error] ${err && err.name}: ${err && err.message}`, err && err.stack);
+
+  // Never return raw exception details to clients, in any environment
+  res.status(500).json(errorBody(ERROR_CODES.INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE));
 });
+
+// Start server only when run directly (`node index.js`), so tests can import the app.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`CryptGame Backend Server Started on port ${PORT}`);
+    console.log(`Available endpoints:`);
+    console.log(`  GET  /health - Health check`);
+    console.log(`  GET  /ciphers - Get supported cipher types`);
+    console.log(`  POST /encrypt - Encrypt text`);
+    console.log(`  POST /decrypt - Decrypt text`);
+    console.log(`Supported ciphers: ${Object.keys(CIPHER_MODULES).join(', ')}`);
+  });
+}
 
 module.exports = app;

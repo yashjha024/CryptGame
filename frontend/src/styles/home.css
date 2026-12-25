@@ -1,0 +1,396 @@
+/* Homepage and the cipher disk. Tokens and shared parts are in cryptic.css. */
+
+.home {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.home h1,
+.home h2,
+.home p,
+.home dl,
+.home dd,
+.home ol {
+  margin: 0;
+}
+
+.home h2 {
+  font-family: Anybody, sans-serif;
+  font-size: clamp(32px, 4vw, 46px);
+  font-variation-settings: 'wdth' 120, 'wght' 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  --cell: clamp(48px, 6.7vw, 84px);
+  grid-template: 'title disk' auto 'line disk' auto 'next disk' 1fr / minmax(0, 1fr) minmax(0, 500px);
+  column-gap: 40px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 34px 72px;
+  display: grid;
+}
+
+.hero h1 {
+  grid-area: title;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.scramble {
+  grid-area: line;
+  margin: 14px 0 22px;
+  font-family: Anybody, sans-serif;
+  font-size: calc(var(--cell) * 1.12);
+  line-height: 1;
+}
+
+.scramble__line {
+  display: flex;
+}
+
+/* Every letter keeps one fixed cell, so decoding never shifts the layout. */
+.scramble__cell {
+  width: var(--cell);
+  height: calc(var(--cell) * 1.08);
+  color: var(--pencil);
+  font-variation-settings: 'wdth' 70, 'wght' 420;
+  display: grid;
+  place-items: center start;
+}
+
+.scramble.is-solved .scramble__cell {
+  color: var(--violet);
+  font-variation-settings: 'wdth' 118, 'wght' 850;
+  transition: color 0.5s, font-variation-settings 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition-delay: calc(var(--n) * 28ms);
+}
+
+.hero__next {
+  grid-area: next;
+}
+
+.hero__next p {
+  max-width: 50ch;
+  min-height: 4.5em;
+}
+
+.hero__next .button {
+  margin-top: 18px;
+}
+
+/* ---------- Disk ---------- */
+
+.disk {
+  grid-area: disk;
+}
+
+.disk__face {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.disk__plate {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.disk__face text {
+  font-family: 'Atkinson Hyperlegible Next', sans-serif;
+}
+
+.disk__outer-letter {
+  fill: var(--pencil);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.disk__turning {
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+  transition: transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.disk__turning.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.disk__brass {
+  fill: var(--brass);
+  stroke: var(--brass-ink);
+  stroke-width: 1.5;
+}
+
+.disk__turning:hover .disk__brass {
+  fill: var(--brass-light);
+}
+
+.disk__turning:focus-visible .disk__brass {
+  stroke: var(--violet);
+  stroke-width: 5;
+}
+
+.disk__cut {
+  stroke: var(--brass-ink);
+  stroke-opacity: 0.35;
+}
+
+.disk__groove {
+  fill: none;
+  stroke: var(--brass-ink);
+  stroke-opacity: 0.6;
+}
+
+.disk__inner-letter {
+  fill: var(--brass-ink);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.disk__notch {
+  fill: var(--brass-ink);
+}
+
+.disk__face .disk__shift {
+  fill: var(--brass-ink);
+  font-family: Anybody, sans-serif;
+  font-size: 92px;
+  font-variation-settings: 'wdth' 110, 'wght' 750;
+  pointer-events: none;
+}
+
+.disk__buttons {
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+  display: flex;
+}
+
+/* ---------- CipherQuest path ---------- */
+
+.quest {
+  background: var(--surface);
+  padding: 72px 34px 64px;
+}
+
+.quest__intro,
+.path {
+  max-width: 1172px;
+  margin: 0 auto;
+}
+
+.quest__intro p {
+  max-width: 56ch;
+  margin-top: 14px;
+}
+
+.path {
+  height: 370px;
+  margin-top: 40px;
+  position: relative;
+}
+
+.path__line {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.path__line polyline {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.path__line--tall {
+  display: none;
+}
+
+.path ol {
+  padding: 0;
+  list-style: none;
+}
+
+.path li {
+  left: var(--along);
+  top: var(--across);
+  position: absolute;
+}
+
+.path .stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.path .stop.is-next {
+  width: 60px;
+  height: 60px;
+  font-size: 23px;
+}
+
+.path__name {
+  color: var(--muted);
+  text-align: center;
+  width: 124px;
+  font-size: 15px;
+  line-height: 1.2;
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+/* Names sit where the zigzag never runs: above, beside or below the stop. */
+.path li[data-rail='0'] .path__name {
+  bottom: 38px;
+}
+
+.path li[data-rail='1'] .path__name {
+  text-align: left;
+  left: 38px;
+  transform: translateY(-50%);
+}
+
+.path li[data-rail='2'] .path__name {
+  top: 34px;
+}
+
+/* ---------- Lab and games in development ---------- */
+
+.home__lower {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 80px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 76px 34px 96px;
+  display: grid;
+}
+
+.home__lower p {
+  max-width: 52ch;
+  margin-top: 14px;
+}
+
+.lab-intro__ciphers {
+  color: var(--violet);
+  font-weight: 600;
+}
+
+.lab-intro .button {
+  margin-top: 26px;
+}
+
+.upcoming h2 {
+  font-size: 26px;
+}
+
+.upcoming dl {
+  margin-top: 20px;
+}
+
+.upcoming dl div + div {
+  margin-top: 14px;
+}
+
+.upcoming dt {
+  font-weight: 700;
+}
+
+.upcoming dd {
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    --cell: min(15vw, 84px);
+    grid-template: 'title' 'line' 'disk' 'next' / minmax(0, 1fr);
+    padding-bottom: 56px;
+  }
+
+  .disk {
+    width: min(100%, 460px);
+    margin: 0 auto 30px;
+  }
+
+  .hero__next p {
+    min-height: 0;
+  }
+
+  .quest {
+    padding: 56px 34px;
+  }
+
+  /* The zigzag turns to run down the page. */
+  .path {
+    height: 960px;
+    margin-top: 24px;
+  }
+
+  .path__line {
+    width: 180px;
+  }
+
+  .path__line--wide {
+    display: none;
+  }
+
+  .path__line--tall {
+    display: block;
+  }
+
+  .path li {
+    left: calc(var(--across) * 1.8);
+    top: var(--along);
+  }
+
+  .path ol {
+    width: 100px;
+    height: 100%;
+    position: relative;
+  }
+
+  .path li[data-rail] .path__name {
+    bottom: auto;
+    text-align: left;
+    width: 148px;
+    font-size: 17px;
+    left: 40px;
+    top: 0;
+    transform: translateY(-50%);
+  }
+
+  .home__lower {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 60px;
+    padding-top: 56px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero,
+  .quest,
+  .home__lower {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .hero h1 {
+    font-size: 21px;
+  }
+
+  .hero__next .button,
+  .lab-intro .button {
+    width: 100%;
+  }
+}

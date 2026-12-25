@@ -1,7 +1,20 @@
 /**
  * Playfair Cipher Implementation
  * Uses a 5x5 matrix built from a keyword (I/J combined)
+ *
+ * Conventions:
+ * - Only letters are encrypted; spaces, digits and punctuation are removed and
+ *   letters are uppercased. J is merged with I (both in the key and the text).
+ * - Text is split into digraphs; an `X` filler is inserted between two equal
+ *   letters in the same digraph, and a final `X` pads an odd length.
+ * - Ciphertext is written as space-separated digraphs ("AB CD"); decryption
+ *   accepts that grouped form or contiguous letters ("ABCD").
+ * - Decryption returns the decrypted digraph text exactly, including filler
+ *   and padding `X`s and with I for J. Fillers cannot be removed reliably
+ *   (e.g. "AX" and "A" padded both encrypt from "AX"), so none are removed.
  */
+
+const { CipherInputError } = require('./errors');
 
 /**
  * Creates a 5x5 Playfair matrix from a keyword
@@ -133,8 +146,13 @@ function processDigraph(digraph, matrix, decrypt = false) {
  * @returns {string} - The encrypted text
  */
 function encryptPlayfair(text, key, options = {}) {
-  if (!text || !key) return '';
-  
+  if (typeof key !== 'string' || !/[A-Za-z]/.test(key)) {
+    throw new CipherInputError('Key must contain at least one letter', 'key');
+  }
+  if (typeof text !== 'string' || !/[A-Za-z]/.test(text)) {
+    throw new CipherInputError('Text must contain at least one letter (A-Z)');
+  }
+
   const matrix = createPlayfairMatrix(key);
   const digraphs = preprocessText(text);
   const encrypted = digraphs.map(digraph => processDigraph(digraph, matrix, false));
@@ -150,14 +168,32 @@ function encryptPlayfair(text, key, options = {}) {
  * @returns {string} - The decrypted text
  */
 function decryptPlayfair(text, key, options = {}) {
-  if (!text || !key) return '';
-  
+  if (typeof key !== 'string' || !/[A-Za-z]/.test(key)) {
+    throw new CipherInputError('Key must contain at least one letter', 'key');
+  }
+  if (typeof text !== 'string') {
+    throw new CipherInputError('Ciphertext must be text');
+  }
+
+  const groups = text.trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if (groups.length === 0) {
+    throw new CipherInputError('Ciphertext must contain at least one digraph');
+  }
+  if (groups.some(group => /[^A-Z]/.test(group))) {
+    throw new CipherInputError('Playfair ciphertext may contain only letters and spaces');
+  }
+  // Grouped input must not split a digraph across groups.
+  if (groups.some(group => group.length % 2 !== 0)) {
+    throw new CipherInputError('Playfair ciphertext must consist of complete two-letter digraphs');
+  }
+
+  const letters = groups.join('').replace(/J/g, 'I');
   const matrix = createPlayfairMatrix(key);
-  // Split by spaces and process each digraph
-  const digraphs = text.toUpperCase().split(/\s+/).filter(d => d.length === 2);
+  const digraphs = letters.match(/../g);
   const decrypted = digraphs.map(digraph => processDigraph(digraph, matrix, true));
-  
-  return decrypted.join('').replace(/X$/, ''); // Remove trailing X padding
+
+  // Filler and padding X's are kept (see header comment).
+  return decrypted.join('');
 }
 
 module.exports = {

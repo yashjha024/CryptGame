@@ -5,10 +5,23 @@
 
 [functions]
   directory = "netlify/functions"
-  included_files = ["backend/ciphers/**"]
+  included_files = ["backend/ciphers/**", "backend/lib/**"]
   node_bundler = "esbuild"
 
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Baseline security headers for the static site. The CSP deliberately avoids
+# script-src/style-src/font-src restrictions: the CRA build inlines its runtime
+# chunk, Framer Motion sets inline styles, and fonts load from Google Fonts.
+# It only blocks framing, plugins, <base> hijacking and off-site form posts.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

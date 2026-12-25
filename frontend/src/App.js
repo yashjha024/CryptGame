@@ -1,51 +1,90 @@
-import React, { useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
-import GameLanding from './components/GameLanding';
+import React, { useCallback, useEffect, useState } from 'react';
+import Home from './components/Home';
 import CipherGame from './components/CipherGame';
-import CipherTool from './components/CipherTool';
-import './App.css';
+import CipherLab from './components/CipherLab';
+import { AboutDialog, SiteHeader } from './components/Shell';
 
-// Mode constants
-const MODES = {
-  LANDING: 'landing',
-  GAME: 'game',
-  TOOL: 'tool'
-};
+const THEME_KEY = 'cryptic-theme';
+
+function initialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch (e) {
+    // Storage unavailable (private mode); fall back to the design default.
+  }
+  return 'light';
+}
 
 function App() {
-  const [mode, setMode] = useState(MODES.LANDING); // Default to Game Mode (landing)
+  // screen: 'home' | 'game' | 'lab'
+  const [screen, setScreen] = useState('home');
+  // Level CipherQuest was opened at; null when closed. It stays mounted while
+  // Cipher Lab is open from inside the game, so no progress in a level is lost.
+  const [gameLevel, setGameLevel] = useState(null);
+  const [theme, setTheme] = useState(initialTheme);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
-  const handleStartGame = () => {
-    setMode(MODES.GAME);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch (e) {
+      // Ignore: the theme still applies for this visit.
+    }
+  }, [theme]);
+
+  const closeAbout = useCallback(() => setAboutOpen(false), []);
+
+  const show = useCallback((next) => {
+    setScreen(next);
+    window.scrollTo(0, 0);
+  }, []);
+
+  const goHome = useCallback(() => {
+    setGameLevel(null);
+    show('home');
+  }, [show]);
+
+  const playGame = (level) => {
+    setGameLevel(level);
+    show('game');
   };
 
-  const handleUseTool = () => {
-    setMode(MODES.TOOL);
-  };
+  const gameOpen = gameLevel !== null;
 
   return (
-    <div className="App">
-      <AnimatePresence mode="wait">
-        {mode === MODES.LANDING && (
-          <GameLanding
-            key="landing"
-            onStartGame={handleStartGame}
-            onUseTool={handleUseTool}
-          />
-        )}
-        {mode === MODES.GAME && (
+    <div className="app-shell" data-theme={theme}>
+      <SiteHeader
+        screen={screen}
+        theme={theme}
+        onToggleTheme={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}
+        onHome={goHome}
+        onOpenLab={() => show('lab')}
+        onAbout={() => setAboutOpen(true)}
+      />
+
+      {screen === 'home' && <Home onPlay={playGame} onOpenLab={() => show('lab')} />}
+
+      {gameOpen && (
+        <div hidden={screen !== 'game'}>
           <CipherGame
-            key="game"
-            onBackToUtility={handleUseTool}
+            active={screen === 'game'}
+            initialLevel={gameLevel}
+            onLeave={goHome}
+            onOpenLab={() => show('lab')}
           />
-        )}
-        {mode === MODES.TOOL && (
-          <CipherTool
-            key="tool"
-            onBackToGame={handleStartGame}
-          />
-        )}
-      </AnimatePresence>
+        </div>
+      )}
+
+      {screen === 'lab' && (
+        <CipherLab
+          onBack={gameOpen ? () => show('game') : goHome}
+          backLabel={gameOpen ? 'Back to CipherQuest' : 'Back to home'}
+        />
+      )}
+
+      <AboutDialog open={aboutOpen} onClose={closeAbout} />
     </div>
   );
 }

@@ -1,133 +1,55 @@
 /**
  * Row/Column Transposition Cipher Implementation
  * Classic columnar transposition using a keyword
+ *
+ * Conventions (differences from transposition.js are deliberate):
+ * - Only the letters of the key are used; digits, spaces and punctuation in the
+ *   key are ignored. The key must contain at least one letter.
+ * - Whitespace is removed and letters are uppercased, so spaces and letter case
+ *   are not recoverable.
+ * - Columns are read in alphabetical key order; repeated key letters are read
+ *   left to right.
+ * - No padding is added (see columnarCore.js), so decryption is exact.
  */
+
+const { CipherInputError } = require('./errors');
+const { encryptColumns, decryptColumns } = require('./columnarCore');
+
+function cleanInputs(text, key) {
+  if (typeof text !== 'string' || typeof key !== 'string' || !text || !key) {
+    throw new CipherInputError('Both text and key are required');
+  }
+  const cleanText = text.replace(/\s/g, '').toUpperCase();
+  if (!cleanText) {
+    throw new CipherInputError('Text must contain at least one non-space character');
+  }
+  const cleanKey = key.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!cleanKey) {
+    throw new CipherInputError('Key must contain at least one letter', 'key');
+  }
+  return { cleanText, cleanKey };
+}
 
 /**
  * Encrypts text using Row/Column Transposition
  * @param {string} text - The text to encrypt
  * @param {string} key - The keyword
- * @param {object} options - Options for encryption
  * @returns {string} - The encrypted text
  */
-function encryptRowColumnTransposition(text, key, options = {}) {
-  if (!text || !key) {
-    throw new Error('Both text and key are required');
-  }
-
-  // Remove spaces and convert to uppercase
-  const cleanText = text.replace(/\s/g, '').toUpperCase();
-  const cleanKey = key.toUpperCase().replace(/[^A-Z]/g, '');
-  
-  if (!cleanKey) {
-    throw new Error('Key must contain at least one letter');
-  }
-
-  const keyLength = cleanKey.length;
-  const numRows = Math.ceil(cleanText.length / keyLength);
-  
-  // Create the grid
-  const grid = [];
-  let textIndex = 0;
-  
-  for (let row = 0; row < numRows; row++) {
-    grid[row] = [];
-    for (let col = 0; col < keyLength; col++) {
-      if (textIndex < cleanText.length) {
-        grid[row][col] = cleanText[textIndex];
-        textIndex++;
-      } else {
-        grid[row][col] = 'X'; // Padding character
-      }
-    }
-  }
-  
-  // Create column order based on alphabetical order of key characters
-  const keyOrder = Array.from({ length: keyLength }, (_, i) => i)
-    .sort((a, b) => {
-      const charA = cleanKey[a];
-      const charB = cleanKey[b];
-      if (charA !== charB) {
-        return charA.localeCompare(charB);
-      }
-      // If characters are equal, maintain original order
-      return a - b;
-    });
-  
-  // Read columns in the determined order
-  let ciphertext = '';
-  for (const colIndex of keyOrder) {
-    for (let row = 0; row < numRows; row++) {
-      ciphertext += grid[row][colIndex];
-    }
-  }
-  
-  return ciphertext;
+function encryptRowColumnTransposition(text, key) {
+  const { cleanText, cleanKey } = cleanInputs(text, key);
+  return encryptColumns(cleanText, cleanKey);
 }
 
 /**
  * Decrypts text using Row/Column Transposition
  * @param {string} text - The text to decrypt
  * @param {string} key - The keyword used for encryption
- * @param {object} options - Options for decryption
  * @returns {string} - The decrypted text
  */
-function decryptRowColumnTransposition(text, key, options = {}) {
-  if (!text || !key) {
-    throw new Error('Both text and key are required');
-  }
-
-  const cleanCipher = text.replace(/\s/g, '').toUpperCase();
-  const cleanKey = key.toUpperCase().replace(/[^A-Z]/g, '');
-  
-  if (!cleanKey) {
-    throw new Error('Key must contain at least one letter');
-  }
-  
-  const keyLength = cleanKey.length;
-  const numRows = Math.ceil(cleanCipher.length / keyLength);
-  
-  // Create column order based on alphabetical order of key characters
-  const keyOrder = Array.from({ length: keyLength }, (_, i) => i)
-    .sort((a, b) => {
-      const charA = cleanKey[a];
-      const charB = cleanKey[b];
-      if (charA !== charB) {
-        return charA.localeCompare(charB);
-      }
-      return a - b;
-    });
-  
-  // Create reverse mapping to know original positions
-  const reverseOrder = new Array(keyLength);
-  for (let i = 0; i < keyLength; i++) {
-    reverseOrder[keyOrder[i]] = i;
-  }
-  
-  // Fill the grid column by column in the key order
-  const grid = Array.from({ length: numRows }, () => new Array(keyLength));
-  let cipherIndex = 0;
-  
-  for (const colIndex of keyOrder) {
-    for (let row = 0; row < numRows; row++) {
-      if (cipherIndex < cleanCipher.length) {
-        grid[row][colIndex] = cleanCipher[cipherIndex];
-        cipherIndex++;
-      }
-    }
-  }
-  
-  // Read the grid row by row to get the original text
-  let plaintext = '';
-  for (let row = 0; row < numRows; row++) {
-    for (let col = 0; col < keyLength; col++) {
-      if (grid[row][col] && grid[row][col] !== 'X') {
-        plaintext += grid[row][col];
-      }
-    }
-  }
-  
-  return plaintext;
+function decryptRowColumnTransposition(text, key) {
+  const { cleanText, cleanKey } = cleanInputs(text, key);
+  return decryptColumns(cleanText, cleanKey);
 }
 
 module.exports = {
@@ -135,4 +57,3 @@ module.exports = {
   encrypt: encryptRowColumnTransposition,
   decrypt: decryptRowColumnTransposition
 };
-

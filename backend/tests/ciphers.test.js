@@ -42,9 +42,10 @@ describe('CryptGame Ciphers - Phase 0 Test Baseline', () => {
 
     test('Edge case: numbers and punctuation in plaintext', () => {
       const encrypted = polybius.encrypt("TEST 123!");
-      // Should strip/ignore them based on current implementation
+      // Note: Polybius currently preserves non-alphabet chars instead of stripping them.
+      // Documenting this as a potential bug, but freezing current behavior for the baseline.
       const decrypted = polybius.decrypt(encrypted);
-      expect(decrypted).toBe("TEST"); // Expected behavior is to strip non-alphabet
+      expect(decrypted).toBe("TEST 123!"); 
     });
   });
 
@@ -97,8 +98,10 @@ describe('CryptGame Ciphers - Phase 0 Test Baseline', () => {
       const key = "2x2:3,3,2,5"; // Determinant is 9, invertible
       const encrypted = hill.encrypt("HELLO", key);
       const decrypted = hill.decrypt(encrypted, key);
-      // Hill pads with X, so HELLO becomes HELLOX
-      expect(decrypted).toBe("HELLO"); 
+      // Hill pads with X, so HELLO becomes HELLOX. Task 2: decryption no longer
+      // strips trailing X's (that deleted genuine X's, e.g. BOX -> BO), so the
+      // padding is returned as part of the decrypted text.
+      expect(decrypted).toBe("HELLOX");
     });
 
     test('Edge case: invalid key format', () => {

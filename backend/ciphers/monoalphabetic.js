@@ -1,7 +1,20 @@
 /**
  * Monoalphabetic Substitution Cipher Implementation
  * Uses a 26-letter permutation of A-Z as the key
+ *
+ * Conventions: the key's Nth letter replaces the Nth letter of the alphabet
+ * (key case is ignored). Letter case in the text is preserved; all other
+ * characters pass through unchanged. Keys must use each letter exactly once,
+ * otherwise decryption would be ambiguous.
  */
+
+const { CipherInputError } = require('./errors');
+
+function assertValidKey(key) {
+  if (typeof key !== 'string' || !/^[A-Za-z]{26}$/.test(key) || new Set(key.toUpperCase()).size !== 26) {
+    throw new CipherInputError('Key must be a 26-letter permutation of A-Z', 'key');
+  }
+}
 
 /**
  * Encrypts text using Monoalphabetic substitution
@@ -12,9 +25,7 @@
  */
 function encryptMonoalphabetic(text, key, options = {}) {
   if (!text) return '';
-  if (!key || key.length !== 26) {
-    throw new Error('Key must be a 26-letter permutation of A-Z');
-  }
+  assertValidKey(key);
 
   const upperKey = key.toUpperCase();
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -49,9 +60,7 @@ function encryptMonoalphabetic(text, key, options = {}) {
  */
 function decryptMonoalphabetic(text, key, options = {}) {
   if (!text) return '';
-  if (!key || key.length !== 26) {
-    throw new Error('Key must be a 26-letter permutation of A-Z');
-  }
+  assertValidKey(key);
 
   const upperKey = key.toUpperCase();
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

@@ -211,6 +211,38 @@ The local Express backend also includes:
 - `GET /health`
 - `GET /ciphers`
 
+### Limits, errors and rate limiting
+
+Both the Express server and the Netlify Function use the shared validator in
+`backend/lib/cipherApi.js`, so the same rules apply locally and in production:
+
+| Input | Limit |
+|---|---|
+| Request body | 32 KB (`413 PAYLOAD_TOO_LARGE`) |
+| `text` | non-empty string, at most 5000 characters (`413 TEXT_TOO_LONG`) |
+| `key` | string or number, at most 100 characters (`400 KEY_TOO_LONG`) |
+| Caesar key | non-negative whole number |
+| Rail Fence key | whole number from 1 to 100 |
+| Hill key | `2x2:a,b,c,d` or `3x3:a,…,i`, matrix invertible modulo 26 |
+| Monoalphabetic key | 26 letters, each used once |
+| Vigenère / Playfair / Row-Column keys | must contain a letter |
+
+Errors use one shape and never include stack traces or internal exception text:
+
+```json
+{ "success": false, "error": "Caesar shift must be a non-negative whole number", "code": "INVALID_KEY" }
+```
+
+Rate limit: 120 requests per minute per client IP for `/encrypt` and `/decrypt` (`429 RATE_LIMITED`).
+In production this is enforced by Netlify's platform rate limiting (`config.rateLimit` in the function);
+the function's own in-memory counter is per instance and is only a best-effort fallback.
+
+Browser origins: same-origin requests are always allowed; other origins are refused with
+`403 ORIGIN_NOT_ALLOWED` unless listed in the `CORS_ALLOWED_ORIGINS` environment variable
+(comma-separated). The local Express server also allows `http://localhost:3000`.
+
+Run the API tests with `cd backend && npm run test:all`.
+
 ## Project Structure
 
 ```txt
@@ -259,8 +291,17 @@ CryptGame/
 - **Monoalphabetic**: 26-letter A-Z permutation.
 - **Vigenere**: keyword.
 - **Playfair**: keyword.
-- **Hill**: matrix key such as `2x2:3,3,2,5`.
+- **Hill**: matrix key such as `2x2:3,3,2,5` (prefix case-insensitive; must be invertible modulo 26).
 - **Row/Column Transposition**: keyword.
+
+### Padding and normalization conventions
+
+- **Transposition / Row-Column**: spaces are removed and letters uppercased; no padding is added, so decryption is exact. Older `X`-padded ciphertext still decrypts, with its padding shown rather than deleted.
+- **Hill**: only letters are encrypted; the last block is padded with `X`. Decryption returns the padding, because it cannot be told apart from a genuine trailing `X` (e.g. `BOX`).
+- **Playfair**: only letters; J is treated as I; `X` fillers split doubled letters and pad odd lengths. Decryption accepts grouped (`AB CD`) or contiguous (`ABCD`) ciphertext and keeps the fillers.
+- **Polybius**: letters become row-column pairs (I/J share `24`), `/` marks a space, other characters pass through. Decryption also accepts grouped pairs (`2315`) and rejects invalid coordinates.
+
+In the campaign, every level shows its key, and answers are compared with cipher-aware rules (case and extra whitespace are ignored; see `frontend/src/game/answers.js`).
 
 ## Game Progression
 
