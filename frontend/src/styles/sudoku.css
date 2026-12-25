@@ -1,0 +1,317 @@
+/*
+ * Sudoku: the board (also drawn small on the homepage) and its game screen.
+ * Printed numbers are ink. Yours are copying pencil, and the whole board turns
+ * violet once it is solved.
+ */
+
+.board {
+  aspect-ratio: 1;
+  background: var(--surface);
+  border: 2.5px solid var(--text);
+  border-radius: 4px;
+  width: var(--board);
+  font-family: Anybody, sans-serif;
+  font-size: calc(var(--board) / var(--n) * 0.56);
+  line-height: 1;
+  display: grid;
+}
+
+.board__row,
+.board--preview {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  display: grid;
+}
+
+.board--preview {
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.board .cell {
+  background: none;
+  border: 0 solid var(--border);
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-radius: 0;
+  color: var(--text);
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  font-variation-settings: 'wdth' 100, 'wght' 720;
+  display: grid;
+  position: relative;
+}
+
+/* Drawn over the thin lines, so the thick ones cross without a gap. */
+.board .cell[data-edge~='right']::before,
+.board .cell[data-edge~='bottom']::after {
+  background: var(--text);
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+}
+
+.board .cell[data-edge~='right']::before {
+  top: 0;
+  width: 2px;
+}
+
+.board .cell[data-edge~='bottom']::after {
+  left: 0;
+  height: 2px;
+}
+
+.board .cell[data-edge~='end'] {
+  border-right-width: 0;
+}
+
+.board .cell[data-edge~='last'] {
+  border-bottom-width: 0;
+}
+
+.board .cell.is-entry {
+  color: var(--pencil);
+  font-variation-settings: 'wdth' 82, 'wght' 500;
+}
+
+.board .cell.is-peer {
+  background: var(--canvas);
+}
+
+.board .cell.is-match {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.board .cell.is-selected {
+  background: var(--brass);
+  color: var(--brass-ink);
+}
+
+.board .cell.is-conflict {
+  color: var(--danger);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+
+.board .cell.is-selected.is-conflict {
+  color: var(--brass-ink);
+}
+
+.app-shell .board .cell:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+
+.board .cell.is-solved {
+  color: var(--violet);
+  cursor: default;
+  font-variation-settings: 'wdth' 120, 'wght' 800;
+}
+
+.board--solved .is-solved .cell__number {
+  animation: wet 0.5s calc(var(--delay, 0) * 90ms) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+.cell__notes {
+  grid-template-columns: repeat(3, 1fr);
+  color: var(--pencil);
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 4%;
+  font-family: 'Atkinson Hyperlegible Next', sans-serif;
+  font-size: max(9px, 0.46em);
+  font-weight: 600;
+  display: grid;
+}
+
+.is-selected .cell__notes {
+  color: var(--brass-ink);
+}
+
+/* ---------- Game screen ---------- */
+
+.sudoku {
+  --board: clamp(280px, min(100vw - 460px, 100vh - 150px), 620px);
+  grid-template: 'board head' auto 'board side' 1fr / auto minmax(0, 340px);
+  justify-content: center;
+  gap: 28px 64px;
+  display: grid;
+}
+
+.sudoku__head {
+  grid-area: head;
+}
+
+.sudoku .board {
+  grid-area: board;
+}
+
+.sudoku__side {
+  grid-area: side;
+}
+
+.sudoku__meta {
+  color: var(--muted);
+  justify-content: space-between;
+  margin-top: 8px;
+  display: flex;
+}
+
+.sudoku__time {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.sudoku__rule {
+  margin-top: 12px;
+}
+
+.pad {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  display: grid;
+}
+
+.pad__key {
+  background: var(--brass);
+  border: 0;
+  border-radius: 6px;
+  color: var(--brass-ink);
+  min-width: 0;
+  height: 60px;
+  padding: 0;
+  font-family: Anybody, sans-serif;
+  font-size: 28px;
+  font-variation-settings: 'wdth' 100, 'wght' 750;
+}
+
+.pad__key:hover {
+  background: var(--brass-light);
+}
+
+.pad__key:active {
+  transform: translateY(1px);
+}
+
+/* Notes write small, so the keys do too. */
+.pad__key.is-noting {
+  font-size: 19px;
+}
+
+.pad__key.is-done {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.tools {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+  display: grid;
+}
+
+.tools .button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--canvas);
+}
+
+.sudoku__message {
+  min-height: 4.5em;
+  margin-top: 16px;
+}
+
+.sudoku__result {
+  outline: none;
+}
+
+.sudoku__result h2 {
+  color: var(--violet);
+  font-family: Anybody, sans-serif;
+  font-size: 32px;
+  font-variation-settings: 'wdth' 115, 'wght' 750;
+  line-height: 1.1;
+}
+
+.sudoku__result p {
+  margin-top: 12px;
+}
+
+.sudoku__result .button {
+  margin-top: 22px;
+}
+
+.sudoku__result .share-note:empty {
+  display: none;
+}
+
+.sudoku__result .share-text {
+  background: var(--surface);
+  padding: 10px 14px;
+  white-space: pre-line;
+}
+
+.sudoku__result .sudoku__next {
+  margin-top: 24px;
+}
+
+.sudoku__next a {
+  color: var(--violet);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sudoku__new-day {
+  margin-bottom: 24px;
+}
+
+.sudoku__new-day .button {
+  margin-top: 10px;
+}
+
+@media (max-width: 860px) {
+  .sudoku {
+    --board: clamp(280px, min(100vw - 90px, 100vh - 250px), 560px);
+    grid-template: 'head' 'board' 'side' / minmax(0, var(--board));
+    gap: 18px;
+  }
+
+  .sudoku__rule {
+    margin-top: 6px;
+  }
+
+  .pad {
+    grid-template-columns: repeat(var(--keys, 9), 1fr);
+    gap: 4px;
+  }
+
+  .sudoku--mini .pad {
+    --keys: 6;
+  }
+
+  .pad__key {
+    height: 54px;
+    font-size: 24px;
+  }
+
+  .tools {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .tools .button {
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  .sudoku {
+    --board: clamp(280px, min(100vw - 36px, 100vh - 250px), 560px);
+  }
+}

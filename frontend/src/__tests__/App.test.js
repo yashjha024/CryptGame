@@ -11,6 +11,7 @@ const { handleCipherRequest } = require('../../../backend/lib/cipherApi');
 
 beforeEach(() => {
   localStorage.clear();
+  window.history.replaceState(null, '', '/');
   window.scrollTo = jest.fn();
   Element.prototype.scrollIntoView = jest.fn();
   global.fetch = jest.fn(async (url, options) => {
@@ -87,10 +88,10 @@ test('a finished campaign offers to start again from level 1', async () => {
   expect(await screen.findByText('Level 1 of 15')).toBeInTheDocument();
 });
 
-test('games in development are named but have nothing to press', () => {
+test('planned games are named but have nothing to press', () => {
   render(<App />);
-  const section = screen.getByRole('region', { name: 'Still being made' });
-  expect(within(section).getByText('Orbit Hop')).toBeInTheDocument();
+  const section = screen.getByRole('region', { name: 'Planned next' });
+  expect(within(section).getByText('Daily Code')).toBeInTheDocument();
   expect(within(section).getByText('You can’t play these yet.')).toBeInTheDocument();
   expect(within(section).queryByRole('button')).not.toBeInTheDocument();
 });
@@ -119,7 +120,7 @@ test('Play CipherQuest opens level 1 and Leave game returns home', async () => {
 
 test('Cipher Lab encrypts and decodes with the real API and shows validation errors', async () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open Cipher Lab' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Open Cipher Lab' }));
   expect(screen.getByRole('heading', { name: 'Cipher Lab' })).toBeInTheDocument();
 
   const submitButton = (name) => screen.getAllByRole('button', { name }).find((b) => b.type === 'submit');
@@ -189,7 +190,7 @@ test('About dialog keeps keyboard focus inside and returns it to the trigger on 
 
 test('Cipher Lab Clear resets text, key, result and error', async () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open Cipher Lab' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Open Cipher Lab' }));
   const submit = () => screen.getAllByRole('button', { name: 'Encrypt' }).find((b) => b.type === 'submit');
 
   fireEvent.change(screen.getByLabelText('Cipher'), { target: { value: 'vigenere' } });
@@ -206,7 +207,7 @@ test('Cipher Lab Clear resets text, key, result and error', async () => {
 
 test('Cipher Lab never shows a stale result next to a validation error', async () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open Cipher Lab' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Open Cipher Lab' }));
   const submit = () => screen.getAllByRole('button', { name: 'Encrypt' }).find((b) => b.type === 'submit');
 
   fireEvent.click(submit());
@@ -220,7 +221,7 @@ test('Cipher Lab never shows a stale result next to a validation error', async (
 
 test('Cipher Lab explains an unreachable service in plain language and recovers', async () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open Cipher Lab' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Open Cipher Lab' }));
   global.fetch.mockImplementationOnce(async () => ({
     ok: false,
     status: 500,
@@ -239,7 +240,7 @@ test('Cipher Lab explains an unreachable service in plain language and recovers'
 
 test('in Cipher Lab the disk sets the Caesar shift, and turning it drops the old result', async () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open Cipher Lab' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Open Cipher Lab' }));
   const submit = () => screen.getAllByRole('button', { name: 'Encrypt' }).find((b) => b.type === 'submit');
   expect(disk()).toHaveAttribute('aria-valuetext', '5 places, A becomes F');
   fireEvent.click(submit());
@@ -258,7 +259,7 @@ test('in Cipher Lab the disk sets the Caesar shift, and turning it drops the old
 
 test('Cipher Lab ignores an answer that arrives after the input changed', async () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open Cipher Lab' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Open Cipher Lab' }));
   const submit = () => screen.getAllByRole('button', { name: /Encrypt|Working/ }).find((b) => b.type === 'submit');
   let answer;
   global.fetch.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));

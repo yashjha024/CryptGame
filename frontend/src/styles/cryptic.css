@@ -1,6 +1,6 @@
 /*
  * Cryptic design system: tokens, shared parts, CipherQuest and Cipher Lab.
- * The homepage and the cipher disk are in home.css.
+ * The homepage and the cipher disk are in home.css, Sudoku in sudoku.css.
  *
  * Built on cipher tools: a brass disk you turn, carbon paper, and copying
  * pencil, which writes dull grey and turns violet once it is wet.
@@ -122,13 +122,33 @@ button:disabled {
 }
 
 .wordmark {
-  background: none;
-  border: 0;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  gap: 10px;
+  display: flex;
   padding: 4px 0;
   font-family: Anybody, sans-serif;
   font-size: 26px;
   font-variation-settings: 'wdth' 130, 'wght' 750;
   letter-spacing: -0.02em;
+}
+
+.logo-mark {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+/* On hover the turned C lines up with the outer one: solved. */
+.logo-mark__turned {
+  fill: var(--brass);
+  transform-origin: 32px 32px;
+  transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.wordmark:hover .logo-mark__turned {
+  transform: rotate(96.92deg);
 }
 
 .site-header nav {
@@ -137,8 +157,12 @@ button:disabled {
   display: flex;
 }
 
-.site-header nav button:not(.button) {
+.site-header nav :is(a, button:not(.button)) {
+  align-items: center;
   background: none;
+  color: inherit;
+  display: inline-flex;
+  text-decoration: none;
   border: 0;
   border-radius: 6px;
   min-height: 44px;
@@ -147,11 +171,11 @@ button:disabled {
   white-space: nowrap;
 }
 
-.site-header nav button:not(.button):hover {
+.site-header nav :is(a, button:not(.button)):hover {
   background: var(--surface-2);
 }
 
-.site-header nav button[aria-current='page'] {
+.site-header nav a[aria-current='page'] {
   font-weight: 700;
 }
 
@@ -169,7 +193,12 @@ button:disabled {
 /* ---------- Buttons ---------- */
 
 .button {
+  align-items: center;
   border: 0;
+  color: inherit;
+  display: inline-flex;
+  justify-content: center;
+  text-decoration: none;
   border-radius: 6px;
   min-height: 44px;
   padding: 0 18px;
@@ -222,6 +251,10 @@ button:disabled {
 }
 
 /* ---------- Pages and fields ---------- */
+
+.app-shell main:focus {
+  outline: none;
+}
 
 .page {
   max-width: 1240px;
@@ -755,6 +788,11 @@ button:disabled {
 }
 
 @media (max-width: 860px) {
+  /* The homepage links to every game; the header needs the room. */
+  .site-header nav a.site-header__link {
+    display: none;
+  }
+
   .lab-layout {
     grid-template: 'setup' 'guide' 'work' / minmax(0, 1fr);
     gap: 32px;
@@ -771,7 +809,13 @@ button:disabled {
   }
 
   .wordmark {
-    font-size: 22px;
+    font-size: 21px;
+    gap: 7px;
+  }
+
+  .logo-mark {
+    width: 27px;
+    height: 27px;
   }
 
   .site-header nav {
@@ -782,9 +826,9 @@ button:disabled {
     padding: 0 10px;
   }
 
-  /* The level's own Cipher Lab button stays; the header needs the room. */
-  .site-header--game .site-header__lab {
-    display: none;
+  .site-header--game nav .button {
+    margin-left: 0;
+    padding: 0 8px;
   }
 
   .page {

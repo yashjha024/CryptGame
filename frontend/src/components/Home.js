@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import CipherDisk from './CipherDisk';
-import { IN_DEVELOPMENT } from '../game/catalog';
-import { CIPHER_GUIDES, CIPHER_ORDER, guideFor, shiftLetter } from '../game/cipherGuides';
+import { Link } from './Shell';
+import { loadSudoku } from './Sudoku';
+import { SudokuPreview } from './SudokuBoard';
+import { PLANNED } from '../game/catalog';
+import { guideFor, shiftLetter } from '../game/cipherGuides';
+import { currentStreak, formatTime, longDate, weekday } from '../game/daily';
 import { generateLevel } from '../game/levels';
 import { readProgress } from '../game/progress';
+import { SIZES } from '../game/sudoku';
+import useToday from '../hooks/useToday';
 
 const MESSAGE = ['YOU', 'JUST', 'BROKE', 'A CODE'];
 const MESSAGE_SHIFT = 7;
@@ -26,7 +32,54 @@ function readThroughDisk(turn) {
   );
 }
 
-function Hero({ playLabel, onPlay }) {
+function streakText({ days, playedToday }) {
+  if (!days) return 'Finish one today to start a streak.';
+  const length = days === 1 ? 'a 1-day streak' : `a ${days}-day streak`;
+  return playedToday ? `You’re on ${length}.` : `You’re on ${length}. Finish one today to keep it.`;
+}
+
+function DailyCard({ sizeId, today, note, onNavigate }) {
+  const size = SIZES[sizeId];
+  const [game] = useState(() => loadSudoku(sizeId, today));
+  const action = game.solved ? 'See your result' : game.started ? 'Continue' : 'Play';
+  return (
+    <article className={`daily__game daily__game--${sizeId}`}>
+      <Link to={size.path} onNavigate={onNavigate} className="daily__board" tabIndex={-1} aria-hidden="true">
+        <SudokuPreview sizeId={sizeId} givens={game.givens} values={game.values} solved={game.solved} />
+      </Link>
+      <h2>{size.name}</h2>
+      <p>
+        {game.solved && `Solved in ${formatTime(game.seconds)}.`}
+        {!game.solved && (game.started ? `${game.values.filter((value) => !value).length} squares to go.` : note)}
+      </p>
+      <Link
+        to={size.path}
+        onNavigate={onNavigate}
+        className={`button button--${game.solved ? 'secondary' : 'primary'}`}
+        aria-label={`${action}: ${size.name}`}
+      >
+        {action}
+      </Link>
+    </article>
+  );
+}
+
+function Daily({ onNavigate }) {
+  const today = useToday();
+  return (
+    <section className="daily" aria-labelledby="daily-title">
+      <div className="daily__intro">
+        <h1 id="daily-title">{weekday(today)}’s puzzles</h1>
+        <p>{longDate(today)}. Free to play, with no account. Everyone gets the same ones, and new ones arrive at midnight.</p>
+        <p className="daily__streak">{streakText(currentStreak(today))}</p>
+      </div>
+      <DailyCard key={`classic${today}`} sizeId="classic" today={today} note="The full nine by nine." onNavigate={onNavigate} />
+      <DailyCard key={`mini${today}`} sizeId="mini" today={today} note="Six by six, for a short break." onNavigate={onNavigate} />
+    </section>
+  );
+}
+
+function CodeTeaser({ playLabel, onPlay }) {
   const [turn, setTurn] = useState(0);
   const lines = readThroughDisk(turn);
   const solved = lines.join() === MESSAGE.join();
@@ -34,7 +87,7 @@ function Hero({ playLabel, onPlay }) {
 
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <h1 id="hero-title">Turn the disk until you can read this.</h1>
+      <h2 id="hero-title">Turn the disk until you can read this.</h2>
       <div className={`scramble ${solved ? 'is-solved' : ''}`}>
         <span className="visually-hidden">{lines.join(' ')}</span>
         {lines.map((line, row) => (
@@ -105,7 +158,7 @@ function LevelPath({ progress, nextLevel, onPlayLevel }) {
   );
 }
 
-function Home({ onPlay, onOpenLab }) {
+function Home({ onPlay, onNavigate }) {
   const [progress] = useState(readProgress);
   const nextLevel = progress.finished ? 1 : progress.unlocked;
   const started = progress.finished || nextLevel > 1;
@@ -116,14 +169,16 @@ function Home({ onPlay, onOpenLab }) {
 
   return (
     <main className="home">
-      <Hero playLabel={playLabel} onPlay={play} />
+      <Daily onNavigate={onNavigate} />
+
+      <CodeTeaser playLabel={playLabel} onPlay={play} />
 
       <section id="cipherquest" className="quest" aria-labelledby="quest-title">
         <div className="quest__intro">
           <h2 id="quest-title">CipherQuest</h2>
           <p>
-            Fifteen levels and nine ciphers. You always get the key, and each level explains how its cipher works, so
-            you can start knowing nothing.
+            Fifteen levels of secret codes. You always get the key. The first few need no experience, and the later
+            ones are a real challenge.
           </p>
         </div>
         <LevelPath progress={progress} nextLevel={nextLevel} onPlayLevel={onPlay} />
@@ -132,20 +187,17 @@ function Home({ onPlay, onOpenLab }) {
       <div className="home__lower">
         <section className="lab-intro" aria-labelledby="lab-intro-title">
           <h2 id="lab-intro-title">Cipher Lab</h2>
-          <p>Scramble a message of your own, or decode one a friend has sent you. Pick any of the nine ciphers:</p>
-          <p className="lab-intro__ciphers">
-            {CIPHER_ORDER.map((id) => CIPHER_GUIDES[id].name).join(', ')}.
-          </p>
-          <button type="button" className="button button--primary" onClick={onOpenLab}>
+          <p>Scramble a message of your own, or decode one a friend has sent you.</p>
+          <Link to="/lab" onNavigate={onNavigate} className="button button--secondary">
             Open Cipher Lab
-          </button>
+          </Link>
         </section>
 
         <section className="upcoming" aria-labelledby="upcoming-title">
-          <h2 id="upcoming-title">Still being made</h2>
+          <h2 id="upcoming-title">Planned next</h2>
           <p>You can’t play these yet.</p>
           <dl>
-            {IN_DEVELOPMENT.map((game) => (
+            {PLANNED.map((game) => (
               <div key={game.title}>
                 <dt>{game.title}</dt>
                 <dd>{game.description}</dd>

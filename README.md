@@ -1,7 +1,8 @@
 # CryptGame
 
-CryptGame is a React-based classical cryptography app with two modes:
+Cryptic (CryptGame) is a free browser game site, built with React:
 
+- **Daily Sudoku**: a 9×9 and a 6×6 puzzle each day, the same for everyone, with hints, notes, a streak and shareable results. Puzzles are made in the browser from the date, and progress stays in `localStorage`.
 - **CipherQuest Game Mode**: a 15-level interactive cipher challenge.
 - **Cipher Utility Mode**: a tool for encrypting and decrypting text with supported classical ciphers.
 

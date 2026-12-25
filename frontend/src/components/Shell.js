@@ -19,6 +19,26 @@ export const Button = forwardRef(function Button(
   );
 });
 
+/** A real link (so it can open in a new tab) that switches screen without a reload. */
+export function Link({ to, onNavigate, children, ...rest }) {
+  const onClick = (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onNavigate(to);
+  };
+  return (
+    <a href={to} onClick={onClick} {...rest}>
+      {children}
+    </a>
+  );
+}
+
+const NAV_LINKS = [
+  { to: '/sudoku', name: 'Sudoku', screen: 'sudoku' },
+  { to: '/cipherquest', name: 'CipherQuest', screen: 'game' },
+  { to: '/lab', name: 'Cipher Lab', screen: 'lab' }
+];
+
 export function ThemeToggle({ theme, onToggle }) {
   return (
     <button
@@ -32,23 +52,37 @@ export function ThemeToggle({ theme, onToggle }) {
   );
 }
 
+/** A letter C, and the same C turned seven places, like a cipher disk. */
+function LogoMark() {
+  return (
+    <svg className="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <path fill="currentColor" d="M58.84 49.43A32 32 0 1 1 58.84 14.57L49.61 20.56A21 21 0 1 0 49.61 43.44Z" />
+      <path className="logo-mark__turned" d="M40.02 17.58A16.5 16.5 0 1 1 20.76 19.92L27.57 27.24A6.5 6.5 0 1 0 35.16 26.32Z" />
+    </svg>
+  );
+}
+
 /** Top bar on every screen. In CipherQuest it offers the way out instead of About. */
-export function SiteHeader({ screen, theme, onToggleTheme, onHome, onOpenLab, onAbout }) {
+export function SiteHeader({ screen, theme, onToggleTheme, onNavigate, onAbout }) {
   const inGame = screen === 'game';
   return (
     <header className={`site-header ${inGame ? 'site-header--game' : ''}`}>
-      <button type="button" className="wordmark" onClick={onHome} aria-label="Cryptic home">
+      <Link to="/" onNavigate={onNavigate} className="wordmark" aria-label="Cryptic home">
+        <LogoMark />
         Cryptic
-      </button>
+      </Link>
       <nav aria-label="Main">
-        <button
-          type="button"
-          className="site-header__lab"
-          onClick={onOpenLab}
-          aria-current={screen === 'lab' ? 'page' : undefined}
-        >
-          Cipher Lab
-        </button>
+        {NAV_LINKS.map(({ to, name, screen: target }) => (
+          <Link
+            key={to}
+            to={to}
+            onNavigate={onNavigate}
+            className="site-header__link"
+            aria-current={screen === target ? 'page' : undefined}
+          >
+            {name}
+          </Link>
+        ))}
         {!inGame && (
           <button type="button" onClick={onAbout}>
             About
@@ -56,7 +90,7 @@ export function SiteHeader({ screen, theme, onToggleTheme, onHome, onOpenLab, on
         )}
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         {inGame && (
-          <Button variant="secondary" onClick={onHome}>
+          <Button variant="secondary" onClick={() => onNavigate('/')}>
             Leave game
           </Button>
         )}
@@ -114,8 +148,8 @@ export function AboutDialog({ open, onClose }) {
         onKeyDown={trapFocus}
       >
         <h2 id="about-title">About Cryptic</h2>
-        <p>Cryptic is a home for original browser games about codes and patterns.</p>
-        <p>CipherQuest and Cipher Lab are ready to use. More games are being made.</p>
+        <p>Cryptic is a home for free puzzle games you play in your browser, with new Sudoku puzzles every day.</p>
+        <p>Your games and your streak are saved in this browser only. More daily puzzles are planned.</p>
         <p>
           Made by{' '}
           <a href="https://www.linkedin.com/in/yashjha024/" target="_blank" rel="noopener noreferrer">

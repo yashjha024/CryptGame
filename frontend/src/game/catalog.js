@@ -1,6 +1,6 @@
-/** Games in development. Listed on the homepage by name only; none is playable. */
-export const IN_DEVELOPMENT = [
-  { title: 'Orbit Hop', description: 'Leap between tiny worlds and chase a clean run.' },
-  { title: 'Pocket Grove', description: 'Grow a miniature world, one choice at a time.' },
-  { title: 'Word Loop', description: 'Build word chains before the loop closes.' }
+/** Daily puzzles planned next. Listed on the homepage by name only; none is playable. */
+export const PLANNED = [
+  { title: 'Daily Code', description: 'One short scrambled message to crack each day.' },
+  { title: 'A placement puzzle', description: 'Fit every piece in without two of them clashing.' },
+  { title: 'A maths sprint', description: 'As many quick sums as you can in one minute.' }
 ];

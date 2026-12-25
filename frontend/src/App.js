@@ -1,8 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Home from './components/Home';
 import CipherGame from './components/CipherGame';
 import CipherLab from './components/CipherLab';
+import Sudoku from './components/Sudoku';
 import { AboutDialog, SiteHeader } from './components/Shell';
+import { readProgress } from './game/progress';
+import useRoute from './hooks/useRoute';
 
 const THEME_KEY = 'cryptic-theme';
 
@@ -11,17 +14,22 @@ function initialTheme() {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch (e) {
-    // Storage unavailable (private mode); fall back to the design default.
+    // Storage unavailable (private mode); follow the device instead.
   }
-  return 'light';
+  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+}
+
+function firstLevelToPlay() {
+  const progress = readProgress();
+  return progress.finished ? 1 : progress.unlocked;
 }
 
 function App() {
-  // screen: 'home' | 'game' | 'lab'
-  const [screen, setScreen] = useState('home');
-  // Level CipherQuest was opened at; null when closed. It stays mounted while
-  // Cipher Lab is open from inside the game, so no progress in a level is lost.
-  const [gameLevel, setGameLevel] = useState(null);
+  const { path, route, navigate } = useRoute();
+  const { screen } = route;
+  // The CipherQuest game that is open, or null. It stays mounted on other
+  // screens, so going back to it never loses a half-typed answer.
+  const [game, setGame] = useState(() => (screen === 'game' ? { id: 0, level: firstLevelToPlay() } : null));
   const [theme, setTheme] = useState(initialTheme);
   const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -36,22 +44,29 @@ function App() {
 
   const closeAbout = useCallback(() => setAboutOpen(false), []);
 
-  const show = useCallback((next) => {
-    setScreen(next);
-    window.scrollTo(0, 0);
-  }, []);
+  // Reached by link, Back or Forward with no game open yet.
+  useEffect(() => {
+    if (screen === 'game') setGame((open) => open || { id: 0, level: firstLevelToPlay() });
+  }, [screen]);
 
-  const goHome = useCallback(() => {
-    setGameLevel(null);
-    show('home');
-  }, [show]);
+  // Keyboard and screen reader users continue from the new screen, not the top bar.
+  const lastPath = useRef(path);
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    const main = [...document.querySelectorAll('main')].find((element) => !element.closest('[hidden]'));
+    if (!main || main.contains(document.activeElement)) return;
+    main.tabIndex = -1;
+    main.focus({ preventScroll: true });
+  }, [path]);
+
+  const goHome = useCallback(() => navigate('/'), [navigate]);
+  const openLab = () => navigate('/lab');
 
   const playGame = (level) => {
-    setGameLevel(level);
-    show('game');
+    setGame((open) => ({ id: open ? open.id + 1 : 0, level }));
+    navigate('/cipherquest');
   };
-
-  const gameOpen = gameLevel !== null;
 
   return (
     <div className="app-shell" data-theme={theme}>
@@ -59,28 +74,30 @@ function App() {
         screen={screen}
         theme={theme}
         onToggleTheme={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}
-        onHome={goHome}
-        onOpenLab={() => show('lab')}
+        onNavigate={navigate}
         onAbout={() => setAboutOpen(true)}
       />
 
-      {screen === 'home' && <Home onPlay={playGame} onOpenLab={() => show('lab')} />}
+      {screen === 'home' && <Home onPlay={playGame} onNavigate={navigate} />}
 
-      {gameOpen && (
+      {screen === 'sudoku' && <Sudoku sizeId={route.size} onNavigate={navigate} />}
+
+      {game && (
         <div hidden={screen !== 'game'}>
           <CipherGame
+            key={game.id}
             active={screen === 'game'}
-            initialLevel={gameLevel}
+            initialLevel={game.level}
             onLeave={goHome}
-            onOpenLab={() => show('lab')}
+            onOpenLab={openLab}
           />
         </div>
       )}
 
       {screen === 'lab' && (
         <CipherLab
-          onBack={gameOpen ? () => show('game') : goHome}
-          backLabel={gameOpen ? 'Back to CipherQuest' : 'Back to home'}
+          onBack={game ? () => navigate('/cipherquest') : goHome}
+          backLabel={game ? 'Back to CipherQuest' : 'Back to home'}
         />
       )}
 

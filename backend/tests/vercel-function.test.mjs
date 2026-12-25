@@ -41,10 +41,11 @@ test('one client is limited after 120 requests; others are not', async () => {
   assert.equal((await call(encrypt, caesar('A'))).status, 200);
 });
 
-test('vercel.json routes the public paths to the functions', () => {
+test('vercel.json routes the public paths to the functions and game addresses to the site', () => {
   const { rewrites } = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
   assert.deepEqual(rewrites, [
     { source: '/encrypt', destination: '/api/encrypt' },
     { source: '/decrypt', destination: '/api/decrypt' },
+    { source: '/(sudoku|sudoku/mini|cipherquest|lab)', destination: '/index.html' },
   ]);
 });

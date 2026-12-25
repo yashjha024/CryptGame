@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import './styles/cryptic.css';
 import './styles/home.css';
+import './styles/sudoku.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 

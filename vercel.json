@@ -12,6 +12,10 @@
     {
       "source": "/decrypt",
       "destination": "/api/decrypt"
+    },
+    {
+      "source": "/(sudoku|sudoku/mini|cipherquest|lab)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
