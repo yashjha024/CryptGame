@@ -5,7 +5,7 @@ CryptGame is a React-based classical cryptography app with two modes:
 - **CipherQuest Game Mode**: a 15-level interactive cipher challenge.
 - **Cipher Utility Mode**: a tool for encrypting and decrypting text with supported classical ciphers.
 
-Live on Vercel: [https://cryptgame-beta.vercel.app](https://cryptgame-beta.vercel.app)
+Live on Vercel: [https://crypticgame.vercel.app](https://crypticgame.vercel.app)
 
 An earlier version is on Netlify: [https://cryptgame1.netlify.app](https://cryptgame1.netlify.app)
 
