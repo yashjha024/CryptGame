@@ -1,0 +1,839 @@
+/*
+ * Cryptic design system: tokens, shared parts, CipherQuest and Cipher Lab.
+ * The homepage and the cipher disk are in home.css.
+ *
+ * Built on cipher tools: a brass disk you turn, carbon paper, and copying
+ * pencil, which writes dull grey and turns violet once it is wet.
+ *
+ * Brass: things you press or turn to play. Carbon blue: the key.
+ * Violet: solved. The dark theme is the carbon side of the paper.
+ */
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+/* Paper beyond the page edge when overscrolling. */
+body {
+  background: #e6ecef;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-theme='dark'] body {
+  background: #18233f;
+}
+
+.app-shell {
+  --canvas: #e6ecef;
+  --surface: #f6f9fa;
+  --surface-2: #d6dfe4;
+  --text: #1b1733;
+  --muted: #4d4a66;
+  --border: #b4c0c8;
+  --border-strong: #758592;
+  --violet: #4a2f8f;
+  --pencil: #66637b;
+  --carbon: #2b4c7e;
+  --carbon-ink: #f6f9fa;
+  --brass: #c2922e;
+  --brass-light: #d9b05a;
+  --brass-ink: #1b1733;
+  --danger: #a12d1c;
+  background: var(--canvas);
+  color: var(--text);
+  min-height: 100vh;
+  font-family: 'Atkinson Hyperlegible Next', sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.app-shell[data-theme='dark'] {
+  --canvas: #18233f;
+  --surface: #213055;
+  --surface-2: #2b3b63;
+  --text: #e9eef3;
+  --muted: #b5bfd3;
+  --border: #41527c;
+  --border-strong: #7c8cb4;
+  --violet: #c3aefa;
+  --pencil: #a3acc6;
+  --carbon: #9cc0f0;
+  --carbon-ink: #18233f;
+  --brass: #cf9f3c;
+  --brass-light: #e2bd6c;
+  --danger: #ffb09c;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.app-shell :is(button, input, textarea, select, a):focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 18px 34px;
+  display: flex;
+}
+
+.wordmark {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-family: Anybody, sans-serif;
+  font-size: 26px;
+  font-variation-settings: 'wdth' 130, 'wght' 750;
+  letter-spacing: -0.02em;
+}
+
+.site-header nav {
+  align-items: center;
+  gap: 6px;
+  display: flex;
+}
+
+.site-header nav button:not(.button) {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.site-header nav button:not(.button):hover {
+  background: var(--surface-2);
+}
+
+.site-header nav button[aria-current='page'] {
+  font-weight: 700;
+}
+
+.site-header nav button.theme-toggle {
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  display: grid;
+}
+
+.site-header nav .button {
+  margin-left: 8px;
+}
+
+/* ---------- Buttons ---------- */
+
+.button {
+  border: 0;
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button--primary {
+  background: var(--brass);
+  color: var(--brass-ink);
+  min-height: 50px;
+  padding: 0 24px;
+  font-size: 18px;
+}
+
+.button--primary:hover {
+  background: var(--brass-light);
+}
+
+.button--secondary {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+
+.button--secondary:hover {
+  background: var(--surface-2);
+}
+
+.button--text {
+  background: none;
+  padding: 0 6px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.button--text:hover {
+  text-decoration-thickness: 2px;
+}
+
+.button:disabled {
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--muted);
+}
+
+/* ---------- Pages and fields ---------- */
+
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 34px 80px;
+}
+
+.page h1 {
+  font-family: Anybody, sans-serif;
+  font-size: clamp(32px, 4vw, 46px);
+  font-variation-settings: 'wdth' 120, 'wght' 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.page h2 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.field label,
+.answer-form label {
+  margin-bottom: 8px;
+  font-weight: 700;
+  display: block;
+}
+
+.field :is(input, select, textarea),
+.answer-form input {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text);
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+}
+
+.field ::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.field-hint,
+.format-note {
+  color: var(--muted);
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+.answer-status,
+.lab-error {
+  color: var(--danger);
+  margin-top: 12px;
+  font-weight: 700;
+}
+
+/* ---------- CipherQuest ---------- */
+
+.game-layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 72px;
+  display: grid;
+}
+
+.stage-top {
+  color: var(--muted);
+  justify-content: space-between;
+  margin-bottom: 4px;
+  display: flex;
+}
+
+.stage-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-task {
+  margin-top: 8px;
+}
+
+/* The message is the loudest thing on the page, in dry pencil. */
+.message {
+  color: var(--pencil);
+  margin: 30px 0 34px;
+  font-family: Anybody, sans-serif;
+  font-size: clamp(27px, 3.5vw, 44px);
+  font-variation-settings: 'wdth' 78, 'wght' 500;
+  font-weight: normal;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  word-spacing: 0.2em;
+  display: block;
+}
+
+.key {
+  border-left: 4px solid var(--carbon);
+  padding: 2px 0 2px 20px;
+}
+
+.key-line span {
+  margin-right: 8px;
+  font-weight: 700;
+}
+
+.key-line b {
+  color: var(--carbon);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.aid-note {
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+.pairs {
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 10px 3px;
+  max-width: 640px;
+  margin-top: 14px;
+  text-align: center;
+  display: grid;
+}
+
+.pairs :is(span, b) {
+  padding: 2px 0;
+  display: block;
+}
+
+.pairs span {
+  background: var(--surface);
+}
+
+.pairs b {
+  background: var(--carbon);
+  color: var(--carbon-ink);
+}
+
+.polybius-square {
+  border-collapse: separate;
+  border-spacing: 3px;
+  margin: 12px 0 0 -3px;
+}
+
+.polybius-square :is(th, td) {
+  text-align: center;
+  width: 46px;
+  height: 38px;
+}
+
+.polybius-square td {
+  background: var(--surface);
+}
+
+.polybius-square th[scope]:not(:empty) {
+  background: var(--carbon);
+  color: var(--carbon-ink);
+}
+
+.answer-form {
+  margin-top: 34px;
+}
+
+.answer-form label span {
+  color: var(--muted);
+  margin-left: 10px;
+  font-weight: 400;
+}
+
+.answer-form > div {
+  gap: 12px;
+  display: flex;
+}
+
+.answer-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  font-size: 20px;
+}
+
+.answer-form .button {
+  min-height: 56px;
+}
+
+.format-note {
+  max-width: 70ch;
+}
+
+.hint-row {
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  display: flex;
+}
+
+.hint-row .button {
+  flex: none;
+}
+
+/* The same letters once wet: violet, wide and dark. */
+.solved {
+  color: var(--violet);
+  font-family: Anybody, sans-serif;
+  font-size: clamp(25px, 3.2vw, 40px);
+  font-variation-settings: 'wdth' 100, 'wght' 800;
+  line-height: 1.25;
+  gap: 0 0.55em;
+  flex-wrap: wrap;
+  display: flex;
+}
+
+.solved__word {
+  letter-spacing: 0.03em;
+}
+
+/* The letter itself is invisible and holds the space; the copy on top of it
+   changes width, so nothing around it moves. */
+.solved__word span {
+  color: transparent;
+  display: inline-block;
+  position: relative;
+}
+
+.solved__word span::after {
+  color: var(--violet);
+  content: attr(data-letter);
+  position: absolute;
+  left: 0;
+  animation: wet 0.5s calc(var(--n) * 14ms) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes wet {
+  from {
+    color: var(--pencil);
+    font-variation-settings: 'wdth' 70, 'wght' 420;
+  }
+}
+
+.level-result {
+  outline: none;
+}
+
+.level-result h2 {
+  margin-top: 26px;
+}
+
+.level-result .button {
+  margin-top: 20px;
+}
+
+.game-side {
+  flex-direction: column;
+  gap: 44px;
+  min-width: 0;
+  display: flex;
+}
+
+.game-side h2 + * {
+  margin-top: 8px;
+}
+
+.field-notes .button {
+  margin-top: 16px;
+}
+
+.game-side .level-grid {
+  grid-template-columns: repeat(5, 48px);
+  justify-content: space-between;
+  gap: 10px 0;
+  margin-top: 14px;
+  display: grid;
+}
+
+/* Round level stops, shared with the homepage path. */
+.stop {
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--text);
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+}
+
+.stop--open,
+.stop--cleared {
+  border-color: var(--violet);
+}
+
+.stop--open:hover {
+  background: var(--surface-2);
+}
+
+.stop--cleared {
+  background: var(--violet);
+  color: var(--surface);
+}
+
+.stop--locked:disabled {
+  color: var(--muted);
+}
+
+.stop.is-next {
+  background: var(--brass);
+  border-color: var(--brass-ink);
+  color: var(--brass-ink);
+}
+
+.stop.is-next:hover {
+  background: var(--brass-light);
+}
+
+.levels-footer {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  display: flex;
+}
+
+.controls p + p {
+  margin-top: 6px;
+}
+
+.controls kbd {
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
+  text-align: center;
+  width: 58px;
+  margin-right: 10px;
+  font: inherit;
+  font-size: 15px;
+  display: inline-block;
+}
+
+.load-state {
+  padding: 60px 0;
+}
+
+.load-state .button {
+  margin-top: 18px;
+}
+
+/* ---------- Cipher Lab ---------- */
+
+.lab-heading {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  display: flex;
+}
+
+.lab-heading p {
+  margin-top: 10px;
+}
+
+.lab-layout {
+  grid-template: 'setup guide' auto 'work guide' 1fr / minmax(0, 1fr) minmax(0, 400px);
+  gap: 24px 72px;
+  margin-top: 36px;
+  display: grid;
+}
+
+.lab-setup {
+  grid-area: setup;
+  flex-direction: column;
+  gap: 24px;
+  display: flex;
+}
+
+.lab-work {
+  grid-area: work;
+}
+
+.lab-guide {
+  grid-area: guide;
+}
+
+.lab-guide h2 {
+  margin-bottom: 6px;
+}
+
+.lab-guide p + p {
+  margin-top: 10px;
+}
+
+.lab-guide__reading {
+  margin: 18px 0 28px;
+}
+
+.mode-switch {
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  align-self: flex-start;
+  display: flex;
+  overflow: hidden;
+}
+
+.mode-switch button {
+  background: none;
+  border: 0;
+  min-height: 46px;
+  padding: 0 24px;
+  font-weight: 700;
+}
+
+.mode-switch button:hover {
+  background: var(--surface-2);
+}
+
+.mode-switch button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--canvas);
+}
+
+.app-shell .mode-switch button:focus-visible {
+  outline-offset: -5px;
+}
+
+.app-shell .mode-switch button[aria-pressed='true']:focus-visible {
+  outline-color: var(--canvas);
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 130px;
+  padding: 12px 14px;
+  font-size: 20px;
+  display: block;
+}
+
+.lab-actions {
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  display: flex;
+}
+
+.lab-result {
+  min-height: 120px;
+  margin-top: 34px;
+}
+
+.lab-result > p {
+  color: var(--muted);
+}
+
+.lab-result strong {
+  color: var(--violet);
+  font-family: Anybody, sans-serif;
+  font-size: clamp(25px, 3vw, 36px);
+  font-variation-settings: 'wdth' 100, 'wght' 750;
+  font-weight: normal;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  display: block;
+}
+
+.lab-result > div {
+  gap: 12px;
+  margin-top: 18px;
+  display: flex;
+}
+
+/* ---------- About dialog ---------- */
+
+.dialog-backdrop {
+  z-index: 60;
+  background: #0f1830b3;
+  place-items: center;
+  padding: 16px;
+  display: grid;
+  position: fixed;
+  inset: 0;
+}
+
+.dialog {
+  background: var(--surface);
+  border-radius: 6px;
+  width: min(460px, 100%);
+  padding: 30px;
+}
+
+.dialog h2 {
+  font-family: Anybody, sans-serif;
+  font-size: 26px;
+  font-variation-settings: 'wdth' 120, 'wght' 700;
+  line-height: 1.2;
+}
+
+.dialog p {
+  margin-top: 12px;
+}
+
+.dialog a {
+  color: var(--violet);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dialog .button {
+  margin-top: 22px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1000px) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .game-side .level-grid {
+    max-width: 330px;
+  }
+
+  .game-side > section {
+    max-width: 60ch;
+  }
+}
+
+@media (max-width: 860px) {
+  .lab-layout {
+    grid-template: 'setup' 'guide' 'work' / minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .lab-guide .disk {
+    width: min(100%, 300px);
+  }
+
+  .site-header {
+    padding: 10px 18px;
+  }
+
+  .wordmark {
+    font-size: 22px;
+  }
+
+  .site-header nav {
+    gap: 0;
+  }
+
+  .site-header nav button:not(.button, .theme-toggle) {
+    padding: 0 10px;
+  }
+
+  /* The level's own Cipher Lab button stays; the header needs the room. */
+  .site-header--game .site-header__lab {
+    display: none;
+  }
+
+  .page {
+    padding: 10px 18px 56px;
+  }
+
+  .message {
+    margin: 22px 0 26px;
+  }
+
+  .key {
+    padding-left: 12px;
+  }
+
+  .pairs {
+    gap: 8px 2px;
+    font-size: 17px;
+  }
+
+  .answer-form > div {
+    flex-direction: column;
+  }
+
+  .hint-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .controls {
+    display: none;
+  }
+
+  .lab-heading {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .lab-actions .button--primary,
+  .level-result .button--primary {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

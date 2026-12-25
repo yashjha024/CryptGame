@@ -2,7 +2,16 @@
  * Polybius Square Cipher Implementation
  * The Polybius cipher uses a 5x5 grid to encode letters into pairs of numbers.
  * Letters I and J share the same position (2,4) in the traditional implementation.
+ *
+ * Format: each letter becomes a "row column" digit pair (e.g. H = 23); tokens
+ * are separated by spaces and a space in the text becomes "/". Letters are
+ * uppercased and J decrypts as I. Other characters (digits, punctuation) pass
+ * through as their own token, so a lone digit token is plaintext, not a
+ * coordinate. Decryption also accepts grouped pairs ("2315" = HE) and rejects
+ * coordinates outside 1-5 or with an odd number of digits.
  */
+
+const { CipherInputError } = require('./errors');
 
 /**
  * Creates a standard Polybius square (5x5 grid)
@@ -74,28 +83,36 @@ function encryptPolybius(text) {
  */
 function decryptPolybius(ciphertext) {
     if (!ciphertext) return '';
-    
+
     const { coordsToChar } = createPolybiusSquare();
-    const tokens = ciphertext.split(' ');
+    // Tokens are separated by spaces; repeated spaces are tolerated.
+    const tokens = ciphertext.split(' ').filter(token => token !== '');
+    if (tokens.length === 0) {
+        throw new CipherInputError('Polybius ciphertext must contain coordinates');
+    }
     let result = '';
-    
+
     for (const token of tokens) {
         if (token === '/') {
             result += ' '; // Forward slash represents space
-        } else if (token.length === 2 && /^\d{2}$/.test(token)) {
-            // Valid coordinate pair
-            const char = coordsToChar[token];
-            if (char) {
-                result += char;
-            } else {
-                result += token; // Invalid coordinates, keep as is
+        } else if (/^\d{2,}$/.test(token)) {
+            // One coordinate pair ("23") or several grouped pairs ("2315").
+            if (!/^[1-5]+$/.test(token) || token.length % 2 !== 0) {
+                throw new CipherInputError(
+                    `Invalid Polybius coordinates "${token.slice(0, 12)}": use pairs of digits 1-5 (row then column)`
+                );
             }
+            for (let i = 0; i < token.length; i += 2) {
+                result += coordsToChar[token.slice(i, i + 2)];
+            }
+        } else if (/[A-Za-z]/.test(token)) {
+            throw new CipherInputError('Polybius ciphertext must not contain letters');
         } else {
-            // Non-coordinate tokens (punctuation, etc.)
+            // Single digits and punctuation were passed through by encryption.
             result += token;
         }
     }
-    
+
     return result;
 }
 

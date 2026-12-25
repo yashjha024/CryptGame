@@ -1,0 +1,9 @@
+node_modules
+frontend/build
+backend/tests
+netlify
+.claude
+.env*
+*.md
+*.log
+coverage

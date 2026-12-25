@@ -1,7 +1,23 @@
 /**
  * Hill Cipher Implementation
  * Supports 2x2 and 3x3 key matrices
+ *
+ * Conventions:
+ * - Only the letters A-Z are encrypted; spaces, digits and punctuation are
+ *   removed and letters are uppercased, so they are not recoverable.
+ * - Padding: when the letter count is not a multiple of the matrix size n,
+ *   the text is padded with `X` to complete the last block (at most n - 1).
+ *   The ciphertext does not record the original length, so decryption cannot
+ *   tell padding from a genuine trailing `X` (e.g. "BOX"). Decryption therefore
+ *   returns every decrypted letter, including any padding, and never strips
+ *   characters. Callers that know the original message decide how to treat
+ *   trailing padding (the campaign accepts it explicitly).
+ * - Keys look like "2x2:a,b,c,d" or "3x3:a,...,i" (prefix case-insensitive),
+ *   with whole-number entries (reduced modulo 26), and must be invertible
+ *   modulo 26.
  */
+
+const { CipherInputError } = require('./errors');
 
 /**
  * Calculates modular inverse of a number modulo 26
@@ -83,27 +99,35 @@ function adjugate3x3(matrix) {
  * @returns {Array<Array<number>>} - Key matrix
  */
 function parseKey(key) {
+  if (typeof key !== 'string') {
+    throw new CipherInputError('Invalid key format. Use "2x2:1,2,3,4" or "3x3:1,2,3,4,5,6,7,8,9"', 'key');
+  }
   const parts = key.split(':');
   if (parts.length !== 2) {
-    throw new Error('Invalid key format. Use "2x2:1,2,3,4" or "3x3:1,2,3,4,5,6,7,8,9"');
+    throw new CipherInputError('Invalid key format. Use "2x2:1,2,3,4" or "3x3:1,2,3,4,5,6,7,8,9"', 'key');
   }
 
-  const [size, values] = parts;
-  const nums = values.split(',').map(n => parseInt(n.trim(), 10));
-  
+  const size = parts[0].trim().toLowerCase();
+  const entries = parts[1].split(',').map(n => n.trim());
+  if (!entries.every(n => /^-?\d{1,6}$/.test(n))) {
+    throw new CipherInputError('Hill key matrix entries must be whole numbers', 'key');
+  }
+  // Reduce modulo 26 so all later arithmetic works on 0..25.
+  const nums = entries.map(n => ((parseInt(n, 10) % 26) + 26) % 26);
+
   if (size === '2x2') {
-    if (nums.length !== 4) throw new Error('2x2 matrix requires 4 numbers');
+    if (nums.length !== 4) throw new CipherInputError('2x2 matrix requires 4 numbers', 'key');
     return [[nums[0], nums[1]], [nums[2], nums[3]]];
   } else if (size === '3x3') {
-    if (nums.length !== 9) throw new Error('3x3 matrix requires 9 numbers');
+    if (nums.length !== 9) throw new CipherInputError('3x3 matrix requires 9 numbers', 'key');
     return [
       [nums[0], nums[1], nums[2]],
       [nums[3], nums[4], nums[5]],
       [nums[6], nums[7], nums[8]]
     ];
   }
-  
-  throw new Error('Matrix size must be 2x2 or 3x3');
+
+  throw new CipherInputError('Matrix size must be 2x2 or 3x3', 'key');
 }
 
 /**
@@ -153,14 +177,15 @@ function matrixMultiply(matrix, vector) {
  * @returns {string} - The encrypted text
  */
 function encryptHill(text, key, options = {}) {
-  if (!text || !key) return '';
-  
   const keyMatrix = parseKey(key);
   if (!isInvertible(keyMatrix)) {
-    throw new Error('Key matrix is not invertible modulo 26');
+    throw new CipherInputError('Key matrix is not invertible modulo 26', 'key');
   }
 
-  const cleaned = text.toUpperCase().replace(/[^A-Z]/g, '');
+  const cleaned = String(text).toUpperCase().replace(/[^A-Z]/g, '');
+  if (!cleaned) {
+    throw new CipherInputError('Text must contain at least one letter (A-Z)');
+  }
   const n = keyMatrix.length;
   const result = [];
 
@@ -188,11 +213,9 @@ function encryptHill(text, key, options = {}) {
  * @returns {string} - The decrypted text
  */
 function decryptHill(text, key, options = {}) {
-  if (!text || !key) return '';
-  
   const keyMatrix = parseKey(key);
   if (!isInvertible(keyMatrix)) {
-    throw new Error('Key matrix is not invertible modulo 26');
+    throw new CipherInputError('Key matrix is not invertible modulo 26', 'key');
   }
 
   const n = keyMatrix.length;
@@ -209,15 +232,21 @@ function decryptHill(text, key, options = {}) {
 
   const detInv = modInverse(det, 26);
   if (!detInv) {
-    throw new Error('Key matrix is not invertible modulo 26');
+    throw new CipherInputError('Key matrix is not invertible modulo 26', 'key');
   }
 
   // Calculate inverse matrix: adj * detInv mod 26
-  const invMatrix = adj.map(row => 
+  const invMatrix = adj.map(row =>
     row.map(val => ((val * detInv) % 26 + 26) % 26)
   );
 
-  const cleaned = text.toUpperCase().replace(/[^A-Z]/g, '');
+  const cleaned = String(text).toUpperCase().replace(/[^A-Z]/g, '');
+  if (!cleaned) {
+    throw new CipherInputError('Ciphertext must contain at least one letter (A-Z)');
+  }
+  if (cleaned.length % n !== 0) {
+    throw new CipherInputError(`Hill ciphertext must contain a multiple of ${n} letters for a ${n}x${n} key`);
+  }
   const result = [];
 
   for (let i = 0; i < cleaned.length; i += n) {
@@ -227,8 +256,8 @@ function decryptHill(text, key, options = {}) {
     result.push(...decrypted.map(n => String.fromCharCode(n + 65)));
   }
 
-  // Remove padding X's
-  return result.join('').replace(/X+$/, '');
+  // Padding is kept: it cannot be distinguished from genuine trailing X's.
+  return result.join('');
 }
 
 module.exports = {

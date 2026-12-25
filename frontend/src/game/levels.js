@@ -53,10 +53,14 @@ function generateKey(cipherType, level) {
       const keywords = ['KEY', 'SECRET', 'CIPHER', 'CRYPTO', 'PASSWORD', 'ENCRYPT'];
       return keywords[Math.min(level - 1, keywords.length - 1)];
     case 'monoalphabetic':
-      // Generate a random 26-letter permutation
-      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      const shuffled = alphabet.split('').sort(() => Math.random() - 0.5);
-      return shuffled.join('');
+      // Fixed 26-letter permutations so each level is deterministic and the
+      // key shown to the player always matches the challenge.
+      return level <= 6
+        ? 'QWERTYUIOPASDFGHJKLZXCVBNM'
+        : 'ZEBRASCDFGHIJKLMNOPQTUVWXY';
+    case 'polybius':
+      // Polybius uses the standard 5x5 square and takes no key.
+      return null;
     case 'vigenere':
       const vigenereKeys = ['KEY', 'SECRET', 'CIPHER', 'CRYPTO', 'PASSWORD'];
       return vigenereKeys[Math.min(Math.floor(level / 2), vigenereKeys.length - 1)];
@@ -197,6 +201,77 @@ export function getCipherDisplayName(cipher) {
     rowColumnTransposition: 'Row/Column Transposition'
   };
   return names[cipher] || cipher;
+}
+
+/**
+ * Label for the key shown to the player
+ */
+export function getKeyLabel(cipher) {
+  const labels = {
+    caesar: 'SHIFT',
+    railfence: 'RAILS',
+    monoalphabetic: 'SUBSTITUTION ALPHABET (A-Z MAPS TO)',
+    hill: 'KEY MATRIX',
+    polybius: 'KEY'
+  };
+  return labels[cipher] || 'KEYWORD';
+}
+
+/**
+ * Key as displayed to the player
+ */
+export function getKeyDisplay(cipher, key) {
+  if (cipher === 'polybius') return 'None. Use the square below.';
+  return String(key);
+}
+
+/**
+ * What the player has to do for a mode
+ */
+export function getModeInstruction(mode) {
+  return mode === 'encrypt'
+    ? 'Encrypt this message.'
+    : 'Decode this message.';
+}
+
+/**
+ * Answer conventions for a cipher and mode. Describes the expected format
+ * (which matches how answers are compared), never the answer itself.
+ */
+export function getAnswerFormatNote(cipher, mode) {
+  if (mode === 'encrypt') {
+    switch (cipher) {
+      case 'caesar':
+      case 'monoalphabetic':
+        return 'Keep spaces and punctuation as they are. Letter case does not matter.';
+      case 'vigenere':
+        return 'Keep spaces and punctuation as they are; the key advances only on letters. Letter case does not matter.';
+      case 'railfence':
+        return 'Spaces are characters on the rails too. Write the rails from top to bottom.';
+      case 'polybius':
+        return 'Write each letter as a row-column digit pair (I and J share 24). Separate pairs with spaces and words with /.';
+      case 'transposition':
+      case 'rowColumnTransposition':
+        return 'Remove spaces first; no padding is added. Repeated key letters are read left to right. Spacing in your answer does not matter.';
+      case 'playfair':
+        return 'Letters only; J counts as I. Split a doubled letter within a pair with X and pad an odd length with X. Spaces between pairs are optional.';
+      case 'hill':
+        return 'Letters only. Pad with X to complete the last block. Spaces are optional.';
+      default:
+        return '';
+    }
+  }
+  switch (cipher) {
+    case 'transposition':
+    case 'rowColumnTransposition':
+      return 'Spaces were removed during encryption, so spacing in your answer does not matter.';
+    case 'playfair':
+      return 'Answer with the original message (spacing does not matter, J counts as I), or with the exact decrypted letters including filler X\'s.';
+    case 'hill':
+      return 'Answer with the original message (spacing does not matter), with or without the trailing padding X.';
+    default:
+      return 'Answer with the original message, spaces included. Letter case does not matter.';
+  }
 }
 
 /**

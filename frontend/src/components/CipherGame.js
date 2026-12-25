@@ -1,15 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { generateLevel, getCipherDisplayName } from '../game/levels';
-import Footer from './Footer';
-import { Button } from './ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/Card';
-import { Input } from './ui/Input';
-import { LoadingSpinner } from './ui/Loading';
-import { ProgressMap } from './ui/ProgressMap';
-import { Modal } from './ui/Modal';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  generateLevel,
+  getKeyDisplay,
+  getModeInstruction,
+  getAnswerFormatNote
+} from '../game/levels';
+import { buildAcceptedAnswers, isCorrectAnswer } from '../game/answers';
+import { guideFor, shiftLetter } from '../game/cipherGuides';
+import { Button } from './Shell';
 
 const API_BASE = process.env.REACT_APP_API_URL || '';
+const TOTAL_LEVELS = 15;
+const SERVICE_UNAVAILABLE = 'The cipher service could not be reached. Please try again.';
+
+async function callCipherApi(operation, level, text) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/${operation}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, cipher_type: level.cipher, key: level.key })
+    });
+  } catch (e) {
+    throw new Error(SERVICE_UNAVAILABLE);
+  }
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (e) {
+    // Non-JSON response (e.g. a platform error page); handled below.
+  }
+  if (!response.ok || !data || typeof data.result !== 'string') {
+    throw new Error((data && data.error) || SERVICE_UNAVAILABLE);
+  }
+  return data.result;
+}
 
 function computeScore({ level, guessesLeft, guessesAllowed, hintsUsed, elapsedSeconds }) {
   const base = 100 * level;
@@ -37,31 +62,166 @@ function saveProgress(progress) {
   }
 }
 
-function CipherGame({ onBackToUtility }) {
-  const [currentLevel, setCurrentLevel] = useState(1);
+function formatTime(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function attemptsText(left, allowed) {
+  return `${left} of ${allowed} ${allowed === 1 ? 'attempt' : 'attempts'} left`;
+}
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const POLYBIUS_ROWS = ['ABCDE', 'FGHIK', 'LMNOP', 'QRSTU', 'VWXYZ'];
+
+/** Every letter with the key letter it is swapped for. */
+function LetterPairs({ to }) {
+  return (
+    <>
+      <p className="aid-note">Original letters are on top. Code letters are below, in blue.</p>
+      <div className="pairs" aria-hidden="true">
+        {ALPHABET.split('').map((letter, index) => (
+          <div key={letter}>
+            <span>{letter}</span>
+            <b>{to[index]}</b>
+          </div>
+        ))}
+      </div>
+      <p className="visually-hidden">
+        {ALPHABET.split('').map((letter, index) => `${letter} becomes ${to[index]}`).join(', ')}
+      </p>
+    </>
+  );
+}
+
+/** The key, plus a visual aid where one exists. */
+function Reference({ level, keyLabel }) {
+  let aid = null;
+
+  if (level.cipher === 'caesar') {
+    const shift = parseInt(level.key, 10);
+    aid = <LetterPairs to={ALPHABET.split('').map((letter) => shiftLetter(letter, shift))} />;
+  } else if (level.cipher === 'monoalphabetic') {
+    aid = <LetterPairs to={level.key.split('')} />;
+  } else if (level.cipher === 'polybius') {
+    aid = (
+      <table className="polybius-square" aria-label="Polybius square">
+        <thead>
+          <tr>
+            <th scope="col" aria-label="Row" />
+            {[1, 2, 3, 4, 5].map((column) => (
+              <th scope="col" key={column}>{column}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {POLYBIUS_ROWS.map((row, index) => (
+            <tr key={row}>
+              <th scope="row">{index + 1}</th>
+              {row.split('').map((letter) => (
+                <td key={letter}>{letter === 'I' ? 'I/J' : letter}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+
+  return (
+    <div className="key">
+      <p className="key-line" data-testid="level-key">
+        <span>{keyLabel}</span> <b>{getKeyDisplay(level.cipher, level.key)}</b>
+      </p>
+      {aid}
+    </div>
+  );
+}
+
+/** The solved text: pencil that turns violet, each letter keeps its final place. */
+function SolvedText({ text }) {
+  let count = 0;
+  return (
+    <>
+      <p className="solved" aria-hidden="true">
+        {text.split(' ').map((word, index) => (
+          <span className="solved__word" key={index}>
+            {word.split('').map((letter, position) => (
+              <span key={position} data-letter={letter} style={{ '--n': count++ }}>{letter}</span>
+            ))}
+          </span>
+        ))}
+      </p>
+      <p className="visually-hidden">{text}</p>
+    </>
+  );
+}
+
+function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
+  const [currentLevel, setCurrentLevel] = useState(initialLevel);
   const [levelData, setLevelData] = useState(null);
   const [userAnswer, setUserAnswer] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showHint, setShowHint] = useState(false);
   const [currentHintIndex, setCurrentHintIndex] = useState(0);
   const [gameProgress, setGameProgress] = useState(loadProgress());
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [showFailure, setShowFailure] = useState(false);
+  const [feedback, setFeedback] = useState(null);
   const [levelScore, setLevelScore] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
+  const resultRef = useRef(null);
+
+  // Identifies the latest level load so slower, stale responses are ignored.
+  const loadRequestRef = useRef(0);
+
+  /**
+   * Builds a level and fixes its accepted answers before it is playable:
+   * - encrypt levels: the API's ciphertext of the plaintext is the answer;
+   * - decrypt levels: the API's ciphertext is the challenge, and the intended
+   *   plaintext (plus the cipher's literal decryption, see game/answers.js)
+   *   is the answer.
+   */
+  const loadLevel = useCallback(async (levelNumber) => {
+    const requestId = ++loadRequestRef.current;
+    const level = generateLevel(levelNumber);
+    level.startTime = Date.now();
+
+    setUserAnswer('');
+    setFeedback(null);
+    setCurrentHintIndex(0);
+    setLevelScore(0);
+    setElapsedTime(0);
+    setError('');
+    setIsLoading(true);
+
+    try {
+      const ciphertext = await callCipherApi('encrypt', level, level.plaintext);
+      const rawDecryption = level.mode === 'decrypt'
+        ? await callCipherApi('decrypt', level, ciphertext)
+        : undefined;
+      if (requestId !== loadRequestRef.current) return;
+
+      level.challengeText = level.mode === 'encrypt' ? level.plaintext : ciphertext;
+      level.answerText = level.mode === 'encrypt' ? ciphertext : level.plaintext;
+      level.acceptedAnswers = buildAcceptedAnswers({
+        cipher: level.cipher,
+        mode: level.mode,
+        plaintext: level.plaintext,
+        ciphertext,
+        rawDecryption
+      });
+      setLevelData(level);
+    } catch (err) {
+      if (requestId !== loadRequestRef.current) return;
+      // Never leave a previous level's data playable under the new level number.
+      setLevelData(null);
+      setError(err.message);
+    } finally {
+      if (requestId === loadRequestRef.current) setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const level = generateLevel(currentLevel);
-    level.startTime = Date.now();
-    if (level.mode === 'decrypt') {
-      initializeDecryptLevel(level);
-    } else {
-      level.challengeText = level.plaintext;
-      level.answerText = '';
-      setLevelData(level);
-    }
-  }, [currentLevel]);
+    loadLevel(currentLevel);
+  }, [currentLevel, loadLevel]);
 
   useEffect(() => {
     if (!levelData || levelData.completed) return;
@@ -72,67 +232,6 @@ function CipherGame({ onBackToUtility }) {
     }, 1000);
     return () => clearInterval(interval);
   }, [levelData]);
-
-  const initializeDecryptLevel = async (level) => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`${API_BASE}/encrypt`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: level.plaintext,
-          cipher_type: level.cipher,
-          key: level.key
-        })
-      });
-      if (!response.ok) throw new Error('Failed to initialize level');
-      const data = await response.json();
-      level.challengeText = data.result;
-      level.answerText = level.plaintext;
-      setLevelData(level);
-    } catch (err) {
-      setError(`INIT_FAILED: ${err.message}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const validateAnswer = async () => {
-    if (!userAnswer.trim()) {
-      setError('INPUT_REQUIRED');
-      return;
-    }
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const endpoint = levelData.mode === 'encrypt' ? '/encrypt' : '/decrypt';
-      const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: levelData.mode === 'encrypt' ? levelData.plaintext : levelData.challengeText,
-          cipher_type: levelData.cipher,
-          key: levelData.key
-        })
-      });
-
-      if (!response.ok) throw new Error('Validation failed');
-      const data = await response.json();
-      const correctAnswer = data.result.trim().toUpperCase();
-      const userAnswerUpper = userAnswer.trim().toUpperCase();
-
-      if (correctAnswer === userAnswerUpper) {
-        handleCorrectAnswer();
-      } else {
-        handleWrongAnswer();
-      }
-    } catch (err) {
-      setError(`VALIDATION_ERR: ${err.message}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleCorrectAnswer = () => {
     const endTime = Date.now();
@@ -146,7 +245,7 @@ function CipherGame({ onBackToUtility }) {
     });
 
     setLevelScore(score);
-    setShowSuccess(true);
+    setFeedback({ type: 'success' });
 
     const newProgress = {
       ...gameProgress,
@@ -162,250 +261,262 @@ function CipherGame({ onBackToUtility }) {
   const handleWrongAnswer = () => {
     const newGuessesLeft = levelData.guessesLeft - 1;
     if (newGuessesLeft <= 0) {
-      setShowFailure(true);
+      setFeedback({ type: 'failed' });
       setLevelData({ ...levelData, guessesLeft: 0, completed: true });
     } else {
       setLevelData({ ...levelData, guessesLeft: newGuessesLeft });
-      setShowFailure(true);
-      setTimeout(() => setShowFailure(false), 2000);
+      setFeedback({ type: 'wrong', text: `Not quite. ${attemptsText(newGuessesLeft, levelData.guessesAllowed)}.` });
     }
   };
 
-  const showNextHint = () => {
-    if (currentHintIndex < levelData.hints.length) {
-      setShowHint(true);
-      setCurrentHintIndex(currentHintIndex + 1);
-      setLevelData({ ...levelData, hintsUsed: levelData.hintsUsed + 1 });
+  const validateAnswer = (event) => {
+    if (event) event.preventDefault();
+    if (!levelData || levelData.completed || isLoading || levelData.level !== currentLevel) return;
+    if (!userAnswer.trim()) {
+      setFeedback({ type: 'wrong', text: 'Type your answer first.' });
+      return;
     }
+    if (isCorrectAnswer(userAnswer, levelData)) {
+      handleCorrectAnswer();
+    } else {
+      handleWrongAnswer();
+    }
+  };
+
+  const showNextHint = useCallback(() => {
+    if (!levelData || levelData.completed || currentHintIndex >= levelData.hints.length) return;
+    setCurrentHintIndex(currentHintIndex + 1);
+    setLevelData({ ...levelData, hintsUsed: levelData.hintsUsed + 1 });
+  }, [levelData, currentHintIndex]);
+
+  const goToLevel = (number) => {
+    // Selecting the level already in play must not restart it: that would
+    // silently restore attempts and wipe hint usage. Retry has its own button.
+    if (number !== currentLevel) setCurrentLevel(number);
   };
 
   const nextLevel = () => {
-    if (currentLevel < 15) {
-      setCurrentLevel(currentLevel + 1);
-      setUserAnswer('');
-      setShowSuccess(false);
-      setShowFailure(false);
-      setShowHint(false);
-      setCurrentHintIndex(0);
-      setLevelScore(0);
-      setElapsedTime(0);
-      setError('');
-    }
+    if (currentLevel < TOTAL_LEVELS) setCurrentLevel(currentLevel + 1);
   };
 
   const retryLevel = () => {
-    const level = generateLevel(currentLevel);
-    level.startTime = Date.now();
-    if (level.mode === 'decrypt') {
-      initializeDecryptLevel(level);
-    } else {
-      setLevelData(level);
-    }
-    setUserAnswer('');
-    setShowSuccess(false);
-    setShowFailure(false);
-    setShowHint(false);
-    setCurrentHintIndex(0);
-    setLevelScore(0);
-    setElapsedTime(0);
-    setError('');
+    loadLevel(currentLevel);
   };
 
   const resetProgress = () => {
-    if (window.confirm('SYS_PROMPT: RESET_ALL_PROGRESS?')) {
+    if (window.confirm('Reset all CipherQuest progress and scores?')) {
       localStorage.removeItem('cipherGameProgress');
       setGameProgress({ highestLevel: 1, scores: {}, totalScore: 0 });
-      setCurrentLevel(1);
-      retryLevel();
+      // Load level 1 explicitly; changing currentLevel alone does nothing when
+      // the player is already on level 1.
+      if (currentLevel === 1) {
+        loadLevel(1);
+      } else {
+        setCurrentLevel(1);
+      }
     }
   };
 
-  if (!levelData) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-cryptic-dark">
-        <LoadingSpinner message="LOADING_LEVEL_DATA" />
+  // Keyboard controls: H = hint, Esc = leave (Enter submits the form).
+  // Handlers are read through refs so a key press right after a render never
+  // reaches a stale closure.
+  const hintRef = useRef(showNextHint);
+  const leaveRef = useRef(onLeave);
+  hintRef.current = showNextHint;
+  leaveRef.current = onLeave;
+
+  useEffect(() => {
+    if (!active) return undefined;
+    const onKey = (event) => {
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName);
+      if (event.key === 'Escape') {
+        leaveRef.current();
+      } else if (!typing && (event.key === 'h' || event.key === 'H') && !event.ctrlKey && !event.metaKey) {
+        hintRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
+
+  // The answer form goes away once a level is cleared, so move focus to the result.
+  const isCleared = Boolean(levelData && levelData.completed && levelData.guessesLeft > 0);
+  useEffect(() => {
+    if (isCleared) resultRef.current?.focus();
+  }, [isCleared]);
+
+  const ready = levelData && levelData.level === currentLevel;
+  const guide = ready ? guideFor(levelData.cipher) : null;
+  const hintsLeft = ready ? levelData.hints.length - currentHintIndex : 0;
+
+  let stage;
+  if (ready) {
+    const failed = levelData.completed && levelData.guessesLeft === 0;
+    const formatNote = getAnswerFormatNote(levelData.cipher, levelData.mode);
+
+    stage = (
+      <>
+        <div className="stage-top">
+          <span>Level {currentLevel} of {TOTAL_LEVELS}</span>
+          <span className="stage-time">{formatTime(elapsedTime)}</span>
+        </div>
+        <h1>{guide.name}</h1>
+        <p className="stage-task">{getModeInstruction(levelData.mode)}</p>
+
+        <strong className="message" data-testid="challenge-text">{levelData.challengeText}</strong>
+
+        {isCleared ? (
+          <div className="level-result" role="status" tabIndex={-1} ref={resultRef}>
+            <SolvedText text={levelData.answerText} />
+            <h2>Level {currentLevel} cleared</h2>
+            <p>
+              You scored {levelScore} points
+              {levelData.guessesLeft === levelData.guessesAllowed && levelData.hintsUsed === 0
+                ? ', with no wrong answers and no hints.'
+                : '.'}
+            </p>
+            {currentLevel < TOTAL_LEVELS ? (
+              <Button onClick={nextLevel}>Next level</Button>
+            ) : (
+              <p>You have finished every CipherQuest level.</p>
+            )}
+          </div>
+        ) : (
+          <>
+            <Reference level={levelData} keyLabel={guide.keyLabel} />
+            <form className="answer-form" onSubmit={validateAnswer}>
+              <label htmlFor="answer">
+                Your answer
+                <span>{attemptsText(levelData.guessesLeft, levelData.guessesAllowed)}</span>
+              </label>
+              <div>
+                <input
+                  id="answer"
+                  value={userAnswer}
+                  onChange={(event) => setUserAnswer(event.target.value)}
+                  autoComplete="off"
+                  spellCheck="false"
+                  aria-describedby={formatNote ? 'answer-format' : undefined}
+                  disabled={levelData.completed}
+                />
+                <Button type="submit" disabled={levelData.completed}>
+                  Check answer
+                </Button>
+              </div>
+              {formatNote && <p className="format-note" id="answer-format">{formatNote}</p>}
+              {feedback && feedback.type === 'wrong' && (
+                <p className="answer-status" role="status">
+                  {feedback.text}
+                </p>
+              )}
+            </form>
+          </>
+        )}
+
+        {failed && (
+          <div className="level-result level-result--failed" role="status">
+            <h2>Out of attempts</h2>
+            <p>The message stays the same, so you can try again right away.</p>
+            <Button onClick={retryLevel}>
+              Try again
+            </Button>
+          </div>
+        )}
+
+        {!levelData.completed && (
+          <div className="hint-row">
+            <Button variant="secondary" onClick={showNextHint} disabled={hintsLeft === 0}>
+              Use a hint{hintsLeft > 0 ? ` (${hintsLeft} left)` : ''}
+            </Button>
+            <p role="status">
+              {currentHintIndex > 0 ? (
+                <>
+                  <strong>Hint {currentHintIndex}:</strong> {levelData.hints[currentHintIndex - 1]}
+                </>
+              ) : (
+                'Hints cost a few points but never reveal the answer.'
+              )}
+            </p>
+          </div>
+        )}
+      </>
+    );
+  } else if (error && !isLoading) {
+    stage = (
+      <div className="load-state" role="alert">
+        <h2>Couldn’t load this level</h2>
+        <p>{error}</p>
+        <Button variant="secondary" onClick={retryLevel}>
+          Try again
+        </Button>
+      </div>
+    );
+  } else {
+    stage = (
+      <div className="load-state" role="status">
+        Loading level {currentLevel}…
       </div>
     );
   }
 
-  const cipherName = getCipherDisplayName(levelData.cipher);
-
   return (
-    <div className="min-h-screen bg-cryptic-dark text-cryptic-text flex flex-col font-sans selection:bg-cryptic-accent selection:text-cryptic-dark">
-      <div className="container mx-auto px-6 py-8 pb-20 relative z-10 max-w-5xl">
-        
-        {/* Header */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-6 border-b border-cryptic-border">
-          <div>
-            <h1 className="text-2xl font-bold uppercase tracking-tight">Campaign_Mode</h1>
-            <p className="text-cryptic-muted font-mono text-sm mt-1">> TOTAL_SCORE: <span className="text-cryptic-accent">{gameProgress.totalScore || 0}</span></p>
-          </div>
-          <div className="flex gap-3 mt-4 md:mt-0">
-            <Button onClick={onBackToUtility} variant="outline" size="sm" className="font-mono uppercase text-xs">
-              [ SANDBOX ]
+    <main className="page game-layout">
+      <section className="game-stage">
+        {stage}
+      </section>
+
+      <aside className="game-side">
+        {guide && (
+          <section className="field-notes">
+            <h2>{guide.title}</h2>
+            <p>{guide.body}</p>
+            <Button variant="secondary" onClick={onOpenLab}>
+              Try it in Cipher Lab
             </Button>
-            <Button onClick={resetProgress} variant="danger" size="sm" className="font-mono uppercase text-xs">
-              [ RESET ]
+          </section>
+        )}
+
+        <section>
+          <h2>Levels</h2>
+          <div className="level-grid">
+            {Array.from({ length: TOTAL_LEVELS }, (_, index) => {
+              const number = index + 1;
+              const unlocked = number <= gameProgress.highestLevel;
+              const score = gameProgress.scores ? gameProgress.scores[number] : undefined;
+              const state = score ? 'cleared' : unlocked ? 'open' : 'locked';
+              return (
+                <button
+                  key={number}
+                  className={`stop stop--${state} ${number === currentLevel ? 'is-next' : ''}`}
+                  disabled={!unlocked || isLoading}
+                  onClick={() => goToLevel(number)}
+                  aria-label={`Level ${number}${score ? `, cleared, ${score} points` : ''}${unlocked ? '' : ', locked'}`}
+                  aria-current={number === currentLevel ? 'step' : undefined}
+                >
+                  {number}
+                </button>
+              );
+            })}
+          </div>
+          <div className="levels-footer">
+            <span>
+              Total score <strong>{gameProgress.totalScore || 0}</strong>
+            </span>
+            <Button variant="text" onClick={resetProgress}>
+              Reset progress
             </Button>
           </div>
-        </header>
+        </section>
 
-        {/* Level Status */}
-        <div className="mb-6 flex justify-between items-end font-mono">
-          <div>
-            <h2 className="text-3xl font-bold text-cryptic-accent uppercase tracking-wider mb-1">
-              LEVEL {currentLevel}
-            </h2>
-            <p className="text-cryptic-muted text-sm uppercase tracking-widest">
-              ALG: {cipherName} | KEY: HIDDEN
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="text-cryptic-muted text-xs uppercase mb-1">
-              GUESSES: <span className="text-cryptic-text">{levelData.guessesLeft} / {levelData.guessesAllowed}</span>
-            </div>
-            {elapsedTime > 0 && (
-              <div className="text-cryptic-muted text-xs uppercase">
-                T: <span className="text-cryptic-text">{Math.floor(elapsedTime / 60)}:{(elapsedTime % 60).toString().padStart(2, '0')}</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Main Game Area */}
-        <Card className="mb-8 border-cryptic-border shadow-none">
-          <CardHeader className="bg-cryptic-surface flex flex-row items-center justify-between">
-            <CardTitle className="font-mono text-sm tracking-widest text-cryptic-muted uppercase">
-              {levelData.mode === 'encrypt' ? '> TASK: ENCRYPT_SEQUENCE' : '> TASK: DECRYPT_SEQUENCE'}
-            </CardTitle>
-            {showFailure && (
-              <span className="text-cryptic-error font-mono text-xs uppercase animate-pulse">ACCESS_DENIED</span>
-            )}
-          </CardHeader>
-          <CardContent className="p-8">
-            <div className="bg-cryptic-dark border border-cryptic-border rounded-sm p-6 mb-8 text-center min-h-[120px] flex items-center justify-center">
-              <p className="text-2xl md:text-3xl font-mono text-cryptic-text break-words uppercase tracking-widest leading-relaxed">
-                {levelData.mode === 'encrypt' ? levelData.plaintext : levelData.challengeText}
-              </p>
-            </div>
-
-            {error && (
-              <div className="mb-4 text-cryptic-error font-mono text-xs uppercase bg-cryptic-error/10 p-2 border border-cryptic-error/30">
-                ERR: {error}
-              </div>
-            )}
-
-            <div className="mb-8">
-              <label className="block text-cryptic-muted font-mono text-xs mb-3 uppercase tracking-widest">> INPUT_ANSWER</label>
-              <Input
-                type="text"
-                value={userAnswer}
-                onChange={(e) => setUserAnswer(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && !isLoading && validateAnswer()}
-                disabled={levelData.completed || isLoading}
-                placeholder="TYPE_HERE..."
-                className="w-full text-lg h-14 uppercase"
-              />
-            </div>
-
-            <div className="flex gap-4 flex-wrap">
-              <Button
-                onClick={validateAnswer}
-                disabled={levelData.completed || isLoading}
-                variant="primary"
-                className="font-mono uppercase tracking-widest"
-              >
-                {isLoading ? 'PROCESSING...' : '[ SUBMIT ]'}
-              </Button>
-
-              {!levelData.completed && currentHintIndex < levelData.hints.length && (
-                <Button
-                  onClick={showNextHint}
-                  variant="outline"
-                  className="font-mono uppercase tracking-widest text-cryptic-muted hover:text-white"
-                >
-                  [ HINT: {levelData.hints.length - currentHintIndex} ]
-                </Button>
-              )}
-
-              {levelData.completed && levelData.guessesLeft > 0 && (
-                <Button
-                  onClick={currentLevel < 15 ? nextLevel : () => {}}
-                  variant="primary"
-                  className="font-mono uppercase tracking-widest"
-                >
-                  {currentLevel < 15 ? '[ NEXT_LEVEL ]' : '[ CAMPAIGN_COMPLETE ]'}
-                </Button>
-              )}
-
-              {levelData.completed && levelData.guessesLeft === 0 && (
-                <Button
-                  onClick={retryLevel}
-                  variant="outline"
-                  className="font-mono uppercase tracking-widest"
-                >
-                  [ RETRY_LEVEL ]
-                </Button>
-              )}
-            </div>
-
-            {showHint && currentHintIndex > 0 && (
-              <div className="mt-6 border-l-2 border-cryptic-muted pl-4 py-2 font-mono text-sm text-cryptic-muted uppercase">
-                <span className="text-cryptic-text font-bold">> HINT_LOG_{currentHintIndex}: </span>
-                {levelData.hints[currentHintIndex - 1]}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Modal for Success State */}
-        <Modal 
-          isOpen={showSuccess} 
-          onClose={() => {
-            setShowSuccess(false);
-            if (currentLevel < 15) nextLevel();
-          }}
-          title="[ SEQUENCE_ACCEPTED ]"
-        >
-          <div className="font-mono flex flex-col items-center justify-center p-4">
-            <p className="text-cryptic-text mb-4 uppercase text-sm tracking-wider">LEVEL {currentLevel} CLEARED</p>
-            <p className="text-cryptic-accent font-bold mb-4 uppercase tracking-widest text-lg">
-              SCORE_GRANTED: {levelScore}
-            </p>
-            {levelData.guessesLeft === levelData.guessesAllowed && levelData.hintsUsed === 0 && (
-              <p className="text-cryptic-text text-xs uppercase tracking-widest mb-6">NOTE: FLAWLESS_EXECUTION</p>
-            )}
-            {currentLevel < 15 && (
-              <Button
-                onClick={() => {
-                  setShowSuccess(false);
-                  nextLevel();
-                }}
-                variant="primary"
-                className="uppercase tracking-widest w-full"
-              >
-                [ PROCEED_TO_NEXT ]
-              </Button>
-            )}
-          </div>
-        </Modal>
-
-        {/* Level Progress Map Primitive */}
-        <ProgressMap 
-          levelsCount={15}
-          currentLevel={currentLevel}
-          highestLevel={gameProgress.highestLevel}
-          scores={gameProgress.scores}
-          onSelectLevel={(levelNum) => {
-            if (!levelData.completed) setCurrentLevel(levelNum);
-          }}
-        />
-        
-        <Footer />
-      </div>
-    </div>
+        <section className="controls">
+          <h2>Keyboard</h2>
+          <p><kbd>Enter</kbd> Check answer</p>
+          <p><kbd>H</kbd> Use a hint</p>
+          <p><kbd>Esc</kbd> Leave game</p>
+        </section>
+      </aside>
+    </main>
   );
 }
 
 export default CipherGame;
-
