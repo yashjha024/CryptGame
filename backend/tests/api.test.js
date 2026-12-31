@@ -1,8 +1,8 @@
 /**
  * Task 1 (release reliability & production safety) API tests for the local
  * Express server and the shared request handling in lib/cipherApi.js.
- * The production Netlify Function is tested separately in
- * netlify-function.test.mjs (run with `npm run test:netlify`).
+ * The production handler is tested separately in web-handler.test.mjs
+ * (run with `npm run test:web`).
  */
 const fs = require('fs');
 const path = require('path');

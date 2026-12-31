@@ -1,33 +1,13 @@
+# cryptgame1.netlify.app is retired: every address opens the same page on the
+# main site, https://crypticgame.vercel.app. Nothing else is hosted here.
 [build]
-  base = "."
-  command = "npm --prefix frontend ci && npm --prefix frontend run build"
-  publish = "frontend/build"
-
-[functions]
-  directory = "netlify/functions"
-  included_files = ["backend/ciphers/**", "backend/lib/**"]
-  node_bundler = "esbuild"
+  command = "mkdir -p redirect-only && echo Moved to https://crypticgame.vercel.app > redirect-only/index.html"
+  publish = "redirect-only"
+  # Skip the build unless this file changes, so ordinary pushes leave Netlify alone.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify.toml"
 
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
-
-# Baseline security headers for the static site. The CSP deliberately avoids
-# script-src/style-src/font-src restrictions: the CRA build inlines its runtime
-# chunk, components set inline styles, and fonts load from Google Fonts.
-# It only blocks framing, plugins, <base> hijacking and off-site form posts.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
-    X-Frame-Options = "DENY"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-
-# Built files carry a fingerprint in their name, so they never change.
-[[headers]]
-  for = "/static/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+  to = "https://crypticgame.vercel.app/:splat"
+  status = 301
+  force = true

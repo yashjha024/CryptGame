@@ -7,9 +7,9 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "test": "jest",
-    "test:netlify": "node --test tests/netlify-function.test.mjs",
+    "test:web": "node --test tests/web-handler.test.mjs",
     "test:vercel": "node --test tests/vercel-function.test.mjs",
-    "test:all": "npm test && npm run test:netlify && npm run test:vercel"
+    "test:all": "npm test && npm run test:web && npm run test:vercel"
   },
   "jest": {
     "testMatch": [

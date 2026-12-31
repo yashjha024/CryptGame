@@ -1,7 +1,7 @@
 /**
  * Cipher API for serverless hosts, written against standard Request/Response.
- * Used by the Netlify Function (netlify/functions/cipher.mts) and the Vercel
- * Functions (api/*.mjs), so both enforce the same limits and origin policy.
+ * Used by the Vercel Functions (api/*.mjs), so each enforces the same limits
+ * and origin policy.
  * No npm dependencies.
  */
 const {

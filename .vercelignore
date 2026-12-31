@@ -1,7 +1,7 @@
 node_modules
 frontend/build
 backend/tests
-netlify
+netlify.toml
 .claude
 .env*
 *.md

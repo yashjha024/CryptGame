@@ -1,7 +1,7 @@
 /**
  * Task 2: every campaign level, built from the real level configuration, the
  * real cipher API handler (backend/lib/cipherApi.js, used by Express and the
- * Netlify Function) and the real answer comparison used by CipherGame.
+ * Vercel Functions) and the real answer comparison used by CipherGame.
  */
 import { generateLevel, getKeyDisplay, getAnswerFormatNote } from '../levels';
 import { buildAcceptedAnswers, isCorrectAnswer } from '../answers';

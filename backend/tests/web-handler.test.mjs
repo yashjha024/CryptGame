@@ -1,26 +1,21 @@
 /**
- * Tests the production Netlify Function (netlify/functions/cipher.mts) by
- * importing its real handler and calling it with standard Request objects.
- * This is a local, non-production verification: it does not exercise Netlify's
- * edge (platform rate limiting, header rules), which only runs after a deploy.
+ * Tests the production API handler (backend/lib/webHandler.js), which the Vercel
+ * Functions in api/ call, by sending it standard Request objects.
  *
- * Run: npm run test:netlify   (Node >= 22.18 / 23.6 for native .mts type stripping)
+ * Run: npm run test:web
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import path from 'node:path';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const functionPath = path.resolve(here, '../../netlify/functions/cipher.mts');
-const { default: handler, config } = await import(pathToFileURL(functionPath).href);
 
 const require = createRequire(import.meta.url);
+const { handleWebRequest } = require('../lib/webHandler');
 const { LIMITS, RATE_LIMIT, ERROR_CODES } = require('../lib/cipherApi');
 const caesar = require('../ciphers/caesar');
 
-const SITE = 'https://cryptgame1.netlify.app';
+const SITE = 'https://crypticgame.vercel.app';
+const handler = (req, { ip }) =>
+  handleWebRequest(req, { operation: new URL(req.url).pathname.replace(/^\/+/, ''), ip });
 let ipCounter = 0;
 const freshContext = () => ({ ip: `203.0.113.${++ipCounter % 250}-${ipCounter}` });
 
@@ -39,21 +34,9 @@ async function expectSafeError(res, status, code) {
   assert.equal(body.success, false);
   assert.equal(typeof body.error, 'string');
   if (code) assert.equal(body.code, code);
-  assert.doesNotMatch(JSON.stringify(body), /stack|\.js\b|\.mts\b|toUpperCase|is not a function|node_modules/i);
+  assert.doesNotMatch(JSON.stringify(body), /stack|\.js\b|toUpperCase|is not a function|node_modules/i);
   return body;
 }
-
-describe('function config', () => {
-  test('routes and platform rate limit mirror the shared constants', () => {
-    assert.deepEqual(config.path, ['/encrypt', '/decrypt']);
-    assert.deepEqual(config.rateLimit, {
-      windowLimit: RATE_LIMIT.MAX_REQUESTS,
-      windowSize: RATE_LIMIT.WINDOW_MS / 1000,
-      aggregateBy: ['ip', 'domain'],
-    });
-    assert.ok(config.rateLimit.windowSize <= 180, 'Netlify allows at most 180 s windows');
-  });
-});
 
 describe('valid requests', () => {
   test('encrypt works and keeps the response shape', async () => {
@@ -192,7 +175,7 @@ describe('CORS origin policy', () => {
     assert.equal(res.headers.get('access-control-allow-origin'), SITE);
     assert.equal(res.headers.get('vary'), 'Origin');
 
-    const preview = 'https://deploy-preview-7--cryptgame1.netlify.app';
+    const preview = 'https://cryptgame-git-some-branch.vercel.app';
     const previewRes = await post('/encrypt', { text: 'HI', cipher_type: 'caesar', key: '1' }, { headers: { origin: preview }, site: preview });
     assert.equal(previewRes.status, 200);
   });

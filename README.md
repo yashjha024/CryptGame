@@ -15,8 +15,6 @@ Cryptic (CryptGame) is a free browser game site, built with React:
 
 Main site, on Vercel: [https://crypticgame.vercel.app](https://crypticgame.vercel.app)
 
-Backup copy, on Netlify: [https://cryptgame1.netlify.app](https://cryptgame1.netlify.app)
-
 ## Features
 
 ### CipherQuest Game Mode
@@ -45,14 +43,14 @@ Supported ciphers:
 
 - **Frontend**: React, Create React App, Tailwind CSS
 - **Local Backend**: Node.js, Express
-- **Production API**: Vercel Functions (and Netlify Functions on the backup copy)
-- **Deployment**: Vercel (main) and Netlify (backup), both from GitHub `main`
+- **Production API**: Vercel Functions
+- **Deployment**: Vercel, from GitHub `main`
 
 ## Deployment Architecture
 
 The project originally used a React frontend with a local Express API at `http://localhost:8000`.
 
-For Netlify deployment, the API has been adapted into Netlify Functions:
+In production the same API runs as Vercel Functions:
 
 - `POST /encrypt`
 - `POST /decrypt`
@@ -60,8 +58,8 @@ For Netlify deployment, the API has been adapted into Netlify Functions:
 The deployed frontend calls these same-origin endpoints directly:
 
 ```txt
-https://cryptgame1.netlify.app/encrypt
-https://cryptgame1.netlify.app/decrypt
+https://crypticgame.vercel.app/encrypt
+https://crypticgame.vercel.app/decrypt
 ```
 
 Local development still supports the Express backend through the React proxy configuration in `frontend/package.json`:
@@ -69,18 +67,6 @@ Local development still supports the Express backend through the React proxy con
 ```json
 "proxy": "http://localhost:8000"
 ```
-
-## Recent Deployment Fixes
-
-The Netlify deployment required a few changes:
-
-- Added `netlify.toml` with the frontend build command, publish directory, and function settings.
-- Added `netlify/functions/cipher.mts` to expose `/encrypt` and `/decrypt` as Netlify Functions.
-- Updated frontend API calls to use same-origin paths instead of `http://localhost:8000`.
-- Added a root `package.json` with a Netlify-compatible build script.
-- Added `.netlifyignore` to keep deploy uploads clean.
-- Fixed the `rowColumnTransposition` backend mapping bug caused by lowercase cipher normalization.
-- Removed unused frontend variables/imports so the production build compiles cleanly.
 
 ## Prerequisites
 
@@ -144,34 +130,14 @@ npm run build
 
 One Vercel project (`cryptgame`) serves the site and the API. `vercel.json` sets the build,
 the security headers, and the rewrites from `/encrypt` and `/decrypt` to the functions in `api/`.
-Those share `backend/lib/webHandler.js` with the Netlify Function. The project is connected to this repository: every push to `main` updates the
+Those share `backend/lib/webHandler.js`. The project is connected to this repository: every push to `main` updates the
 live site, and other branches get preview links.
 
 On Vercel the 120 requests per minute limit is counted per function instance, so it is best effort.
 A site-wide limit needs a Vercel Firewall rule.
 
-## Netlify Configuration
-
-The main Netlify config lives in `netlify.toml`:
-
-```toml
-[build]
-  base = "."
-  command = "npm --prefix frontend ci && npm --prefix frontend run build"
-  publish = "frontend/build"
-
-[functions]
-  directory = "netlify/functions"
-  included_files = ["backend/ciphers/**"]
-  node_bundler = "esbuild"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-```
-
-The redirect supports client-side routing by sending unknown paths back to `index.html`.
+The old address, cryptgame1.netlify.app, only redirects here. `netlify.toml` holds that redirect and
+stops Netlify building on ordinary pushes.
 
 ## API Endpoints
 
@@ -230,7 +196,7 @@ The local Express backend also includes:
 
 ### Limits, errors and rate limiting
 
-Both the Express server and the Netlify Function use the shared validator in
+Both the Express server and the Vercel Functions use the shared validator in
 `backend/lib/cipherApi.js`, so the same rules apply locally and in production:
 
 | Input | Limit |
@@ -251,8 +217,7 @@ Errors use one shape and never include stack traces or internal exception text:
 ```
 
 Rate limit: 120 requests per minute per client IP for `/encrypt` and `/decrypt` (`429 RATE_LIMITED`).
-In production this is enforced by Netlify's platform rate limiting (`config.rateLimit` in the function);
-the function's own in-memory counter is per instance and is only a best-effort fallback.
+In production the counter is per function instance, so it is best effort.
 
 Browser origins: same-origin requests are always allowed; other origins are refused with
 `403 ORIGIN_NOT_ALLOWED` unless listed in the `CORS_ALLOWED_ORIGINS` environment variable
@@ -277,6 +242,7 @@ CryptGame/
 |   |   `-- vigenere.js
 |   |-- index.js
 |   `-- package.json
+|-- api/
 |-- frontend/
 |   |-- public/
 |   |-- src/
@@ -290,11 +256,8 @@ CryptGame/
 |   |-- package-lock.json
 |   |-- postcss.config.js
 |   `-- tailwind.config.js
-|-- netlify/
-|   `-- functions/
-|       `-- cipher.mts
-|-- .netlifyignore
 |-- netlify.toml
+|-- vercel.json
 |-- package.json
 `-- README.md
 ```
@@ -349,15 +312,6 @@ Then start the frontend:
 ```bash
 cd frontend
 npm start
-```
-
-### Netlify function cannot find cipher modules
-
-Check that `netlify.toml` includes:
-
-```toml
-[functions]
-  included_files = ["backend/ciphers/**"]
 ```
 
 ### Row/Column Transposition is rejected

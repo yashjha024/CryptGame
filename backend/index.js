@@ -1,6 +1,6 @@
 // CryptGame Backend - Main Entry Point (local development API)
 //
-// Production traffic is served by netlify/functions/cipher.mts. Both share the
+// Production traffic is served by the Vercel Functions in api/. Both share the
 // validation, limits and error handling in ./lib/cipherApi so that behaviour
 // does not drift between environments.
 const express = require('express');

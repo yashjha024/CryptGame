@@ -2,10 +2,10 @@
  * Shared request handling for the cipher API.
  *
  * Used by both the local Express server (backend/index.js) and the production
- * Netlify Function (netlify/functions/cipher.mts) so that the deployed API path
+ * Vercel Functions (api/*.mjs) so that the deployed API path
  * enforces the same input bounds, origin policy and safe error responses.
  *
- * This module must stay free of npm dependencies: the Netlify Function loads it
+ * This module must stay free of npm dependencies: the Vercel Functions load it
  * at runtime via `included_files` and does not install backend packages.
  */
 
@@ -64,7 +64,7 @@ const RATE_LIMIT = Object.freeze({
   MAX_REQUESTS: 120
 });
 
-const PRODUCTION_ORIGIN = 'https://cryptgame1.netlify.app';
+const PRODUCTION_ORIGIN = 'https://crypticgame.vercel.app';
 const LOCAL_DEV_ORIGINS = Object.freeze(['http://localhost:3000', 'http://127.0.0.1:3000']);
 
 const ERROR_CODES = Object.freeze({

@@ -40,7 +40,6 @@ coverage/
 .cache/
 .netlify/
 .vercel
-.deploy-netlify/
 Deployment.md 
 
 
