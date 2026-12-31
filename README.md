@@ -26,7 +26,6 @@ Backup copy, on Netlify: [https://cryptgame1.netlify.app](https://cryptgame1.net
 - Score calculation based on level, guesses remaining, hints used, and completion speed.
 - Hints with score penalties.
 - Progress saved in browser `localStorage`.
-- Animated interface built with Framer Motion.
 
 ### Cipher Utility Mode
 
@@ -44,7 +43,7 @@ Supported ciphers:
 
 ## Tech Stack
 
-- **Frontend**: React, Create React App, Tailwind CSS, Framer Motion
+- **Frontend**: React, Create React App, Tailwind CSS
 - **Local Backend**: Node.js, Express
 - **Production API**: Vercel Functions (and Netlify Functions on the backup copy)
 - **Deployment**: Vercel (main) and Netlify (backup), both from GitHub `main`

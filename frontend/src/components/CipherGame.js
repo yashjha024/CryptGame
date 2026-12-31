@@ -7,7 +7,8 @@ import {
 } from '../game/levels';
 import { buildAcceptedAnswers, isCorrectAnswer } from '../game/answers';
 import { guideFor, shiftLetter } from '../game/cipherGuides';
-import { Button } from './Shell';
+import { Button, Dialog } from './Shell';
+import { usesKeyboard } from '../hooks/motion';
 
 const API_BASE = process.env.REACT_APP_API_URL || '';
 const TOTAL_LEVELS = 15;
@@ -169,6 +170,8 @@ function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
   const [levelScore, setLevelScore] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
   const resultRef = useRef(null);
+  const answerRef = useRef(null);
+  const titleRef = useRef(null);
 
   // Identifies the latest level load so slower, stale responses are ignored.
   const loadRequestRef = useRef(0);
@@ -296,45 +299,45 @@ function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
     if (number !== currentLevel) setCurrentLevel(number);
   };
 
+  // The button just pressed goes away, so the new level's answer box (or its
+  // name, on a touch screen) takes over the keyboard once it is ready.
+  const moveFocus = useRef(false);
+
   const nextLevel = () => {
+    moveFocus.current = true;
     if (currentLevel < TOTAL_LEVELS) setCurrentLevel(currentLevel + 1);
   };
 
   const retryLevel = () => {
+    moveFocus.current = true;
     loadLevel(currentLevel);
   };
 
+  const [resetting, setResetting] = useState(false);
+  const closeReset = useCallback(() => setResetting(false), []);
   const resetProgress = () => {
-    if (window.confirm('Reset all CipherQuest progress and scores?')) {
-      localStorage.removeItem('cipherGameProgress');
-      setGameProgress({ highestLevel: 1, scores: {}, totalScore: 0 });
-      // Load level 1 explicitly; changing currentLevel alone does nothing when
-      // the player is already on level 1.
-      if (currentLevel === 1) {
-        loadLevel(1);
-      } else {
-        setCurrentLevel(1);
-      }
+    setResetting(false);
+    localStorage.removeItem('cipherGameProgress');
+    setGameProgress({ highestLevel: 1, scores: {}, totalScore: 0 });
+    // Load level 1 explicitly; changing currentLevel alone does nothing when
+    // the player is already on level 1.
+    if (currentLevel === 1) {
+      loadLevel(1);
+    } else {
+      setCurrentLevel(1);
     }
   };
 
-  // Keyboard controls: H = hint, Esc = leave (Enter submits the form).
-  // Handlers are read through refs so a key press right after a render never
-  // reaches a stale closure.
-  const hintRef = useRef(showNextHint);
+  // Esc leaves (Enter submits the form). The handler is read through a ref so
+  // a key press right after a render never reaches a stale closure.
   const leaveRef = useRef(onLeave);
-  hintRef.current = showNextHint;
   leaveRef.current = onLeave;
 
   useEffect(() => {
     if (!active) return undefined;
     const onKey = (event) => {
-      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName);
-      if (event.key === 'Escape') {
-        leaveRef.current();
-      } else if (!typing && (event.key === 'h' || event.key === 'H') && !event.ctrlKey && !event.metaKey) {
-        hintRef.current();
-      }
+      // A dialog on top takes Escape for itself.
+      if (event.key === 'Escape' && !document.querySelector('[role="dialog"]')) leaveRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -347,6 +350,12 @@ function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
   }, [isCleared]);
 
   const ready = levelData && levelData.level === currentLevel;
+  const inPlay = Boolean(ready && !levelData.completed && !isLoading);
+  useEffect(() => {
+    if (!inPlay || !moveFocus.current) return;
+    moveFocus.current = false;
+    (usesKeyboard() ? answerRef : titleRef).current?.focus({ preventScroll: true });
+  }, [inPlay, levelData]);
   const guide = ready ? guideFor(levelData.cipher) : null;
   const hintsLeft = ready ? levelData.hints.length - currentHintIndex : 0;
 
@@ -361,7 +370,7 @@ function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
           <span>Level {currentLevel} of {TOTAL_LEVELS}</span>
           <span className="stage-time">{formatTime(elapsedTime)}</span>
         </div>
-        <h1>{guide.name}</h1>
+        <h1 ref={titleRef} tabIndex={-1}>{guide.name}</h1>
         <p className="stage-task">{getModeInstruction(levelData.mode)}</p>
 
         <strong className="message" data-testid="challenge-text">{levelData.challengeText}</strong>
@@ -392,7 +401,8 @@ function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
               </label>
               <div>
                 <input
-                  id="answer"
+                  ref={answerRef}
+                id="answer"
                   value={userAnswer}
                   onChange={(event) => setUserAnswer(event.target.value)}
                   autoComplete="off"
@@ -503,7 +513,7 @@ function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
             <span>
               Total score <strong>{gameProgress.totalScore || 0}</strong>
             </span>
-            <Button variant="text" onClick={resetProgress}>
+            <Button variant="text" onClick={() => setResetting(true)}>
               Reset progress
             </Button>
           </div>
@@ -512,10 +522,16 @@ function CipherGame({ onLeave, onOpenLab, active = true, initialLevel = 1 }) {
         <section className="controls">
           <h2>Keyboard</h2>
           <p><kbd>Enter</kbd> Check answer</p>
-          <p><kbd>H</kbd> Use a hint</p>
           <p><kbd>Esc</kbd> Leave game</p>
         </section>
       </aside>
+      <Dialog open={resetting} onClose={closeReset} title="Reset CipherQuest?">
+        <p>This clears every level you’ve finished and your score. It can’t be undone. Your daily puzzles and streak stay.</p>
+        <div className="dialog__choices">
+          <Button variant="secondary" onClick={closeReset} data-first>Keep my progress</Button>
+          <Button onClick={resetProgress}>Reset</Button>
+        </div>
+      </Dialog>
     </main>
   );
 }

@@ -1,0 +1,254 @@
+/* The short practice a new player gets. Boards keep the games' own styles. */
+
+.dialog.dialog--lesson {
+  --board: min(270px, calc(100vw - 90px));
+  width: min(430px, 100%);
+  padding: 24px;
+}
+
+.dialog .lesson__say {
+  min-height: 4.6em;
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.lesson__stage {
+  background: var(--canvas);
+  border-radius: 10px;
+  place-items: center;
+  min-height: 300px;
+  margin-top: 8px;
+  padding: 22px 0;
+  display: grid;
+}
+
+.lesson__board {
+  width: var(--board);
+  position: relative;
+}
+
+/* The one place to tap. */
+.lesson__tap {
+  background: none;
+  border: 3px solid var(--game-text);
+  border-radius: 10px;
+  padding: 0;
+  position: absolute;
+  z-index: 5;
+  animation: beckon 1.1s ease-in-out infinite alternate;
+}
+
+/* Its board is dark in every theme. */
+[data-lesson='cables'] .lesson__tap {
+  border-color: #fff;
+}
+
+@keyframes beckon {
+  to {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--game-text) 26%, transparent);
+  }
+}
+
+.lesson__hand {
+  fill: #fff;
+  stroke: #1b1733;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  width: 38px;
+  height: 44px;
+  left: calc(50% - 2px);
+  pointer-events: none;
+  position: absolute;
+  top: calc(50% + 2px);
+  overflow: visible;
+  animation: tap-here 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes tap-here {
+  from {
+    transform: translate(7px, 11px);
+  }
+}
+
+.lesson__end {
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  margin-top: 16px;
+  display: flex;
+}
+
+.dialog .lesson__end .button {
+  margin: 0;
+}
+
+.lesson__dots {
+  gap: 7px;
+  display: flex;
+}
+
+.lesson__dots span {
+  background: var(--border-strong);
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  opacity: 0.4;
+}
+
+.lesson__dots .is-done {
+  background: var(--game-text);
+  opacity: 1;
+}
+
+/* ---------- Boards ---------- */
+
+.quilt--lesson {
+  background:
+    repeating-linear-gradient(to right, transparent 0 calc(100% / 3 - 1px), var(--border) calc(100% / 3 - 1px) calc(100% / 3)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(100% / 3 - 1px), var(--border) calc(100% / 3 - 1px) calc(100% / 3));
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+}
+
+.lesson__corner {
+  background: color-mix(in srgb, var(--game) 30%, transparent);
+  border: 3px solid var(--game);
+  border-radius: 6px;
+}
+
+.glasses--lesson {
+  gap: 0;
+  padding: 0;
+}
+
+.glasses--lesson .glass {
+  flex: 0 0 calc(100% / 3);
+  width: auto;
+  padding: 16px 5% 8px;
+}
+
+.glasses--lesson .glass__body {
+  position: relative;
+  overflow: visible;
+}
+
+.glasses--lesson .glass__body .layer:first-child {
+  border-radius: 0 0 calc(var(--glass) * 0.24) calc(var(--glass) * 0.24);
+}
+
+.receipt--lesson {
+  width: var(--board);
+  padding: 0;
+  display: block;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.receipt--lesson .bill__item {
+  width: 76%;
+  min-height: 0;
+  height: 52px;
+  margin: 0 12%;
+  border-block: 4px solid #fffdf8;
+  border-radius: 12px;
+}
+
+.receipt--lesson .bill__item[data-side='1'] {
+  transform: translateX(-14%);
+}
+
+.receipt--lesson .bill__item[data-side='2'] {
+  transform: translateX(14%);
+}
+
+.lesson__sums {
+  justify-content: space-between;
+  align-items: center;
+  height: 52px;
+  padding: 0 12px;
+  display: flex;
+}
+
+.lesson__sums b {
+  color: var(--side);
+}
+
+.cables--lesson {
+  grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  gap: 0;
+  aspect-ratio: 3;
+  padding: 0;
+  overflow: hidden;
+}
+
+.lesson__sudoku {
+  aspect-ratio: 6 / 7.35;
+  display: block;
+  position: relative;
+}
+
+.lesson__keys {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  height: calc(100% / 7.35);
+  display: grid;
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.lesson__keys .pad__key {
+  border-radius: 7px;
+  place-items: center;
+  height: auto;
+  margin: 0 2px;
+  font-size: 20px;
+  display: grid;
+}
+
+/* ---------- In the game ---------- */
+
+.puzzle__progress {
+  color: var(--game-text);
+  font-weight: 700;
+}
+
+.puzzle__help {
+  background: none;
+  border: 0;
+  color: var(--game-text);
+  min-height: 28px;
+  padding: 0 2px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.button.is-waiting {
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--muted);
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .dialog.dialog--lesson {
+    --board: min(230px, calc(100vh - 150px));
+    grid-template: 'title stage' auto 'say stage' 1fr 'end stage' auto / minmax(0, 1fr) auto;
+    column-gap: 22px;
+    width: min(680px, 100%);
+    padding: 16px 20px;
+    display: grid;
+  }
+
+  .lesson__stage {
+    grid-area: stage;
+    min-width: 270px;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .lesson__end {
+    grid-area: end;
+  }
+}

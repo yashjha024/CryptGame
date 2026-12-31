@@ -10,6 +10,18 @@
       name="description"
       content="Free daily puzzles in your browser. Play today's Sudoku or Sudoku Mini, keep your streak going, then crack secret codes in CipherQuest."
     />
+    <script>
+      // Before anything is drawn, so a dark-theme visitor never sees a light flash. App.js takes over from here.
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem('cryptic-theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        if (theme === 'dark') document.querySelector('meta[name="theme-color"]').content = '#18233f';
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

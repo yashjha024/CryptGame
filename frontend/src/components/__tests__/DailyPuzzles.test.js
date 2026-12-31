@@ -12,6 +12,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date(2027, 0, 1, 10));
   localStorage.clear();
+  // These players know the games; Lesson.test.js covers the ones who don't.
+  localStorage.setItem('cryptic-learned', JSON.stringify(['trail', 'double-up', 'quilt', 'chai-sort', 'split-the-bill', 'cables', 'sudoku']));
   window.scrollTo = jest.fn();
 });
 afterEach(() => jest.useRealTimers());
@@ -20,7 +22,10 @@ const open = (path) => {
   window.history.replaceState(null, '', path);
   return render(<App />);
 };
-const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+const click = (name) => {
+  fireEvent.click(screen.getByRole('button', { name }));
+  if (name === 'Hint') act(() => jest.advanceTimersByTime(15000)); // past the wait for the next one
+};
 const status = () => screen.getByRole('status').textContent;
 const solvedHeading = () => screen.queryByRole('heading', { name: /Solved in/ });
 
@@ -298,7 +303,7 @@ describe('homepage', () => {
   test('moves on past solved puzzles, then offers extras when all are done', () => {
     playOut('/trail');
     const { unmount } = open('/');
-    expect(screen.getByRole('link', { name: 'Trail Solved in 0:00' })).toHaveAttribute('href', '/trail');
+    expect(screen.getByRole('link', { name: /^Trail Solved in/ })).toHaveAttribute('href', '/trail');
     expect(screen.getByText(/1 of 8 solved/)).toBeInTheDocument();
     expect(mainButton('Play Double Up')).toHaveAttribute('href', '/double-up');
     unmount();

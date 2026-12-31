@@ -12,6 +12,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date(2027, 0, 1, 10));
   localStorage.clear();
+  // These players know the games; Lesson.test.js covers the ones who don't.
+  localStorage.setItem('cryptic-learned', JSON.stringify(['trail', 'double-up', 'quilt', 'chai-sort', 'split-the-bill', 'cables', 'sudoku']));
   window.scrollTo = jest.fn();
 });
 afterEach(() => jest.useRealTimers());
@@ -21,7 +23,10 @@ const open = (path) => {
   return render(<App />);
 };
 const button = (name) => screen.getByRole('button', { name });
-const click = (name) => fireEvent.click(button(name));
+const click = (name) => {
+  fireEvent.click(button(name));
+  if (name === 'Hint') act(() => jest.advanceTimersByTime(15000)); // past the wait for the next one
+};
 const status = () => screen.getByRole('status').textContent;
 const solvedHeading = () => screen.queryByRole('heading', { name: /^Solved in/ });
 

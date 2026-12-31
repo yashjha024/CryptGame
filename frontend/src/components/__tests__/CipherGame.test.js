@@ -149,17 +149,41 @@ test('hints are revealed one at a time and reset when switching levels', async (
   expect(screen.queryByText(/^Hint \d:/)).not.toBeInTheDocument();
 });
 
-test('keyboard: H uses a hint outside the answer field, Esc leaves the game', async () => {
+test('keyboard: Esc leaves the game, and no single letter does anything', async () => {
   const onLeave = jest.fn();
   renderGame({ onLeave });
   await waitForLevel(1);
 
-  fireEvent.keyDown(screen.getByLabelText(/Your answer/), { key: 'h' });
-  expect(screen.queryByText('Hint 1:')).not.toBeInTheDocument();
   fireEvent.keyDown(window, { key: 'h' });
-  expect(screen.getByText('Hint 1:')).toBeInTheDocument();
+  expect(screen.queryByText('Hint 1:')).not.toBeInTheDocument();
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(onLeave).toHaveBeenCalledTimes(1);
+});
+
+test('Reset asks first, and Escape or keeping progress changes nothing', async () => {
+  const onLeave = jest.fn();
+  localStorage.setItem('cipherGameProgress', JSON.stringify({ highestLevel: 3, scores: { 1: 90 }, totalScore: 90 }));
+  renderGame({ onLeave });
+  await waitForLevel(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+  expect(screen.getByRole('button', { name: 'Keep my progress' })).toHaveFocus();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(onLeave).not.toHaveBeenCalled();
+  expect(JSON.parse(localStorage.getItem('cipherGameProgress')).highestLevel).toBe(3);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(await screen.findByRole('button', { name: 'Level 2, locked' })).toBeDisabled();
+});
+
+test('the next level takes over the keyboard once it is ready', async () => {
+  renderGame();
+  await waitForLevel(1);
+  submit('LIPPS');
+  fireEvent.click(await screen.findByRole('button', { name: 'Next level' }));
+  await waitForLevel(2);
+  await waitFor(() => expect(screen.getByLabelText(/Your answer/)).toHaveFocus());
 });
 
 test('clicking the current level does not restart it or restore attempts (audit regression)', async () => {
@@ -187,7 +211,6 @@ test('an API failure while loading shows an error with retry instead of stale le
   renderGame();
   await waitForLevel(1);
 
-  const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
   global.fetch.mockImplementationOnce(async () => ({
     ok: false,
     status: 503,
@@ -195,15 +218,12 @@ test('an API failure while loading shows an error with retry instead of stale le
       throw new Error('not json');
     }
   }));
-  try {
-    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
-    await screen.findByText('Couldn’t load this level');
-    expect(screen.getByText('The cipher service could not be reached. Please try again.')).toBeInTheDocument();
-    expect(screen.queryByTestId('challenge-text')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  await screen.findByText('Couldn’t load this level');
+  expect(screen.getByText('The cipher service could not be reached. Please try again.')).toBeInTheDocument();
+  expect(screen.queryByTestId('challenge-text')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitForLevel(1);
-  } finally {
-    confirmSpy.mockRestore();
-  }
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await waitForLevel(1);
 });

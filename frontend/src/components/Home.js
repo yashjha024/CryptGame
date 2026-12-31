@@ -4,7 +4,7 @@ import Emblem from './Emblems';
 import { Link } from './Shell';
 import { shiftLetter } from '../game/cipherGuides';
 import { currentStreak, formatTime, longDate, weekday } from '../game/daily';
-import { DAILY_GAMES, morePath, nextToPlay, stateOf } from '../game/dailyGames';
+import { DAILY_GAMES, glance, morePath, nextToPlay, stateOf } from '../game/dailyGames';
 import { readProgress } from '../game/progress';
 import useToday from '../hooks/useToday';
 
@@ -23,9 +23,9 @@ function streakText({ days, playedToday }) {
 }
 
 function GameTile({ info, today, onNavigate }) {
-  const [game] = useState(() => info.load(today));
+  const [game] = useState(() => glance(info, today));
   const state = stateOf(game);
-  const status = { solved: `Solved in ${formatTime(game.seconds)}`, started: info.left(game), new: info.note }[state];
+  const status = { solved: `Solved in ${formatTime(game.seconds)}`, started: state === 'started' && info.left(game), new: info.note }[state];
   return (
     <li>
       <Link to={info.path} onNavigate={onNavigate} className={`tile-link tile-link--${state}`}>
@@ -54,7 +54,7 @@ function MainButton({ today, onNavigate }) {
 
 function Today({ onNavigate }) {
   const today = useToday();
-  const solved = DAILY_GAMES.filter((info) => info.load(today).solved).length;
+  const solved = DAILY_GAMES.filter((info) => glance(info, today).solved).length;
   return (
     <section className="daily" aria-labelledby="daily-title">
       <h1 id="daily-title">{weekday(today)}’s puzzles</h1>

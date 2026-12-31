@@ -35,6 +35,9 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // The browser's own bar matches the page.
+    const bar = document.querySelector('meta[name="theme-color"]');
+    if (bar) bar.content = theme === 'dark' ? '#18233f' : '#e6ecef';
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch (e) {

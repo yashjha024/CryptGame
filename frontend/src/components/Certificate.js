@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Emblem from './Emblems';
 import { Button, Dialog } from './Shell';
 import {
-  certificateColours, drawCertificate, drawStamp, NAME_LIMIT, readName, saveName, shareUrl, socialLinks, STAMP, toBlob
+  certificateColours, drawCertificate, drawStamp, NAME_LIMIT, partyColours, readName, saveName, shareUrl, socialLinks, STAMP, toBlob
 } from '../game/certificate';
 import { currentStreak, resultText, splitId } from '../game/daily';
 import { buzz } from '../hooks/motion';
@@ -37,7 +37,6 @@ export default function Certificate({ open, onClose, info, date, seconds, hints 
   const [message, setMessage] = useState('');
   const [stamped, setStamped] = useState(false);
   const emblemRef = useRef(null);
-  const colours = certificateColours(info.id);
   const { day, extra } = splitId(date);
   const url = shareUrl(info);
   const fullText = resultText({ name: extra ? `${info.name} extra ${extra}` : info.name, date: day, seconds, hints, url });
@@ -89,7 +88,7 @@ export default function Certificate({ open, onClose, info, date, seconds, hints 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, 240, 240);
     ctx.translate(120, 120);
-    drawStamp(ctx, 236, colours);
+    drawStamp(ctx, 236, certificateColours(emblemRef.current.querySelector('svg')));
   };
 
   const shareFiles = useMemo(
@@ -150,7 +149,7 @@ export default function Certificate({ open, onClose, info, date, seconds, hints 
   return (
     <Dialog open={open} onClose={onClose} title="Share your result" className="dialog--certificate">
       <div className="certificate" onAnimationEnd={() => { if (!stamped) { setStamped(true); buzz(); } }}>
-        <span ref={emblemRef} className="certificate__art" style={{ '--certificate': colours.main }}><Emblem game={info.id} /></span>
+        <span ref={emblemRef} className="certificate__art"><Emblem game={info.id} /></span>
         {picture && (
           <>
             <img
@@ -167,7 +166,7 @@ export default function Certificate({ open, onClose, info, date, seconds, hints 
               style={{ left: `${STAMP.x * 100}%`, top: `${STAMP.y * 100}%`, width: `${STAMP.size * 100}%` }}
               aria-hidden="true"
             />
-            <Confetti colours={colours.party} />
+            <Confetti colours={partyColours(info.id)} />
           </>
         )}
         {failed && <p>The picture couldn’t be made in this browser. You can still copy the text.</p>}

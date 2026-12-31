@@ -85,39 +85,56 @@ html[data-theme='dark'] body {
 
 /* ---------- A colour for each daily game ---------- */
 
+/* The --light- colours never change with the theme: certificates use them. */
+
 .app-shell [data-game='trail'],
 .app-shell[data-game='trail'] {
-  --game: #c9185b;
+  --light-game: #c9185b;
+  --light-text: #b01250;
+  --light-canvas: #fce1ec;
+  --game: var(--light-game);
   --game-ink: #fff;
-  --game-text: #b01250;
+  --game-text: var(--light-text);
 }
 
 .app-shell [data-game='double-up'],
 .app-shell[data-game='double-up'] {
-  --game: #f08a24;
+  --light-game: #f08a24;
+  --light-text: #a03f00;
+  --light-canvas: #ffe8c4;
+  --game: var(--light-game);
   --game-ink: #2a1500;
-  --game-text: #a03f00;
+  --game-text: var(--light-text);
 }
 
 .app-shell [data-game='quilt'],
 .app-shell[data-game='quilt'] {
-  --game: #0f7478;
+  --light-game: #0f7478;
+  --light-text: #0f7074;
+  --light-canvas: #d3efeb;
+  --game: var(--light-game);
   --game-ink: #fff;
-  --game-text: #0f7074;
+  --game-text: var(--light-text);
 }
 
 .app-shell [data-game='classic'],
 .app-shell[data-game='classic'] {
-  --game: #1f5fd1;
+  --light-game: #1f5fd1;
+  --light-text: #1b56c0;
+  --light-canvas: #dbe7ff;
+  --game: var(--light-game);
   --game-ink: #fff;
-  --game-text: #1b56c0;
+  --game-text: var(--light-text);
 }
 
 .app-shell [data-game='mini'],
 .app-shell[data-game='mini'] {
-  --game: #14803f;
+  --light-game: #14803f;
+  --light-text: #107038;
+  --light-canvas: #d6f1de;
+  --game: var(--light-game);
   --game-ink: #fff;
-  --game-text: #107038;
+  --game-text: var(--light-text);
 }
 
 .app-shell[data-theme='dark'] [data-game='trail'],
@@ -181,23 +198,32 @@ html[data-theme='dark'] body {
 
 .app-shell [data-game='chai-sort'],
 .app-shell[data-game='chai-sort'] {
-  --game: #a34a1c;
+  --light-game: #a34a1c;
+  --light-text: #8a3c14;
+  --light-canvas: #fbe3d3;
+  --game: var(--light-game);
   --game-ink: #fff;
-  --game-text: #8a3c14;
+  --game-text: var(--light-text);
 }
 
 .app-shell [data-game='split-the-bill'],
 .app-shell[data-game='split-the-bill'] {
-  --game: #a3259c;
+  --light-game: #a3259c;
+  --light-text: #8d1c87;
+  --light-canvas: #fbdcf7;
+  --game: var(--light-game);
   --game-ink: #fff;
-  --game-text: #8d1c87;
+  --game-text: var(--light-text);
 }
 
 .app-shell [data-game='cables'],
 .app-shell[data-game='cables'] {
-  --game: #f5c21a;
+  --light-game: #f5c21a;
+  --light-text: #6f5200;
+  --light-canvas: #ffefb0;
+  --game: var(--light-game);
   --game-ink: #1b1733;
-  --game-text: #6f5200;
+  --game-text: var(--light-text);
 }
 
 .app-shell[data-theme='dark'] [data-game='chai-sort'],
@@ -225,27 +251,27 @@ html[data-theme='dark'] body {
    violet's jobs. */
 .app-shell[data-game='trail'] {
   --surface: #fff;
-  --canvas: #fce1ec;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-game='double-up'] {
   --surface: #fff;
-  --canvas: #ffe8c4;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-game='quilt'] {
   --surface: #fff;
-  --canvas: #d3efeb;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-game='classic'] {
   --surface: #fff;
-  --canvas: #dbe7ff;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-game='mini'] {
   --surface: #fff;
-  --canvas: #d6f1de;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-theme='dark'][data-game='trail'] {
@@ -295,17 +321,17 @@ html[data-theme='dark'] body {
 
 .app-shell[data-game='chai-sort'] {
   --surface: #fff;
-  --canvas: #fbe3d3;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-game='split-the-bill'] {
   --surface: #fff;
-  --canvas: #fbdcf7;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-game='cables'] {
   --surface: #fff;
-  --canvas: #ffefb0;
+  --canvas: var(--light-canvas);
 }
 
 .app-shell[data-theme='dark'][data-game='chai-sort'] {
@@ -1146,4 +1172,61 @@ html[data-motion='off'] ::after {
   animation: none !important;
   scroll-behavior: auto !important;
   transition: none !important;
+}
+
+.dialog__choices {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+  display: flex;
+}
+
+.dialog .dialog__choices .button {
+  margin: 0;
+}
+
+/* ---------- High-contrast modes ---------- */
+
+/* Boards are pictures as much as controls, so they keep their own colours.
+   Everything else follows the player's, with outlines where a colour or a
+   shadow used to show an edge. */
+@media (forced-colors: active) {
+  :is(.board, .trail-board, .quilt-board, .tiles, .glasses, .cables, .receipt, .pad, .quilt-key, .emblem, .disk, .lesson__stage, .certificate, .logo-mark, .pairs, .polybius-square, .stop) {
+    forced-color-adjust: none;
+  }
+
+  :is(.glasses, .tiles) {
+    background: var(--canvas);
+  }
+
+  :is(.quilt-key, .pairs, .polybius-square) {
+    background: var(--canvas);
+    color: var(--text);
+  }
+
+  .button,
+  .mode-switch button {
+    border: 1px solid ButtonText;
+  }
+
+  .button--text,
+  .puzzle__help {
+    border-color: transparent;
+  }
+
+  .button:disabled,
+  .button.is-waiting {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  :is(.mode-switch button, .tools .button)[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .dialog {
+    border: 2px solid CanvasText;
+  }
 }

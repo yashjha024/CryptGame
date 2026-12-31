@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Certificate from './Certificate';
 import Emblem from './Emblems';
+import Lesson from './Lesson';
 import { Button, Link } from './Shell';
 import { currentStreak, formatTime, hintsText, longDate, splitId } from '../game/daily';
-import { DAILY_GAMES, morePath, stateOf } from '../game/dailyGames';
-import { setMotion, useMotion } from '../hooks/motion';
+import { DAILY_GAMES, glance, morePath, stateOf } from '../game/dailyGames';
+import { isNewTo, markLearned } from '../game/learned';
+import { setMotion, useMotion, usesKeyboard } from '../hooks/motion';
 
 /** Today's games, to see what's left and jump to another. */
 function TodaysGames({ info, day, onNavigate }) {
   // The game just finished may not be saved yet, but is solved.
-  const states = DAILY_GAMES.map((game) => (game.id === info.id ? 'solved' : stateOf(game.load(day))));
+  const states = DAILY_GAMES.map((game) => (game.id === info.id ? 'solved' : stateOf(glance(game, day))));
   const solved = states.filter((state) => state === 'solved').length;
   return (
     <nav className="todays" aria-label="Today’s puzzles">
@@ -62,13 +64,28 @@ function Result({ info, date, isToday, daily, onNavigate, onAnother }) {
   );
 }
 
+/** Gives a hint, then counts down to the next. It keeps its place for the keyboard while it waits. */
+export function HintButton({ daily, onHint }) {
+  const { hintWait, say } = daily;
+  return (
+    <button
+      type="button"
+      className={`button button--secondary ${hintWait ? 'is-waiting' : ''}`}
+      aria-disabled={hintWait > 0}
+      onClick={() => (hintWait ? say('Try a move while the next hint gets ready.') : onHint())}
+    >
+      {hintWait ? `Hint in ${hintWait}` : 'Hint'}
+    </button>
+  );
+}
+
 /** Undo, Start again and Hint, for the puzzles without their own set of tools. */
 export function Tools({ daily, onHint, onRestart, canRestart }) {
   return (
     <div className="tools tools--three">
       <Button variant="secondary" onClick={daily.undo} disabled={!daily.canUndo}>Undo</Button>
       <Button variant="secondary" onClick={onRestart} disabled={!canRestart}>Start again</Button>
-      <Button variant="secondary" onClick={onHint}>Hint</Button>
+      <HintButton daily={daily} onHint={onHint} />
     </div>
   );
 }
@@ -78,6 +95,7 @@ export function PuzzlePage({ info, date, isToday, daily, rule, board, children, 
   const { solved, seconds } = daily;
   const { day, extra } = splitId(date);
   const motion = useMotion();
+  const [lesson, setLesson] = useState(() => !solved && isNewTo(info));
   const resultRef = useRef(null);
   const wasSolved = useRef(solved);
 
@@ -86,51 +104,71 @@ export function PuzzlePage({ info, date, isToday, daily, rule, board, children, 
     wasSolved.current = solved;
   }, [solved]);
 
+  const { paused } = daily;
+  useEffect(() => {
+    paused.current = lesson;
+  }, [paused, lesson]);
+
+  const closeLesson = useCallback(() => {
+    markLearned(info);
+    setLesson(false);
+    if (usesKeyboard()) setTimeout(() => document.querySelector('.puzzle__board [tabindex="0"]')?.focus({ preventScroll: true }), 0);
+  }, [info]);
+
   return (
-    <main className={`page puzzle puzzle--${info.id}`} onKeyDown={onKeyDown}>
-      <div className="puzzle__head">
-        <h1>{info.name}</h1>
-        <p className="puzzle__meta">
-          <span>{longDate(day)}{extra > 0 && `, extra ${extra}`}</span>
-          {!solved && (
-            <span className="puzzle__time" role="timer" aria-label={`Time ${formatTime(seconds)}`}>
-              {formatTime(seconds)}
-            </span>
-          )}
-        </p>
-        {!solved && <p className="puzzle__rule">{rule}</p>}
-      </div>
-
-      <div className="puzzle__board">{board}</div>
-
-      <div className="puzzle__side">
-        {!isToday && (
-          <div className="puzzle__new-day">
-            <p>A new day’s puzzle is ready.</p>
-            <Button variant="secondary" onClick={onPlayToday}>Play today’s</Button>
-          </div>
-        )}
-        {solved ? (
-          <div className="puzzle__result" ref={resultRef} tabIndex={-1}>
-            <Result info={info} date={date} isToday={isToday} daily={daily} onNavigate={onNavigate} onAnother={onAnother} />
-          </div>
-        ) : (
-          <>
-            {children}
-            {extra > 0 && isToday && (
-              <Button variant="text" onClick={onAnother}>Skip to a different one</Button>
+    <>
+      <main className={`page puzzle puzzle--${info.id}`} onKeyDown={onKeyDown}>
+        <div className="puzzle__head">
+          <h1>{info.name}</h1>
+          <p className="puzzle__meta">
+            <span>{longDate(day)}{extra > 0 && `, extra ${extra}`}</span>
+            {!solved && <span className="puzzle__progress">{info.progress({ ...daily.loaded, state: daily.state })}</span>}
+            {!solved && (
+              <span className="puzzle__time" role="timer" aria-label={`Time ${formatTime(seconds)}`}>
+                {formatTime(seconds)}
+              </span>
             )}
-          </>
-        )}
-        {motion === 'off-by-device' && (
-          <p className="puzzle__motion">
-            Animations are off, because this device asks for less motion.{' '}
-            <button type="button" className="button button--text" onClick={() => setMotion(true)}>
-              Turn on animations
-            </button>
           </p>
-        )}
-      </div>
-    </main>
+          {!solved && (
+            <p className="puzzle__rule">
+              {rule}{' '}
+              <button type="button" className="puzzle__help" onClick={() => setLesson(true)}>How to play</button>
+            </p>
+          )}
+        </div>
+
+        <div className="puzzle__board">{board}</div>
+
+        <div className="puzzle__side">
+          {!isToday && (
+            <div className="puzzle__new-day">
+              <p>A new day’s puzzle is ready.</p>
+              <Button variant="secondary" onClick={onPlayToday}>Play today’s</Button>
+            </div>
+          )}
+          {solved ? (
+            <div className="puzzle__result" ref={resultRef} tabIndex={-1}>
+              <Result info={info} date={date} isToday={isToday} daily={daily} onNavigate={onNavigate} onAnother={onAnother} />
+            </div>
+          ) : (
+            <>
+              {children}
+              {extra > 0 && isToday && (
+                <Button variant="text" onClick={onAnother}>Skip to a different one</Button>
+              )}
+            </>
+          )}
+          {motion === 'off-by-device' && (
+            <p className="puzzle__motion">
+              Animations are off, because this device asks for less motion.{' '}
+              <button type="button" className="button button--text" onClick={() => setMotion(true)}>
+                Turn on animations
+              </button>
+            </p>
+          )}
+        </div>
+      </main>
+      {lesson && <Lesson info={info} onClose={closeLesson} />}
+    </>
   );
 }

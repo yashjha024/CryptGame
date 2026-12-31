@@ -28,18 +28,27 @@ export function saveName(name) {
   }
 }
 
-// Fixed light colours, so a certificate looks the same whatever theme made it.
-const COLOURS = {
-  trail: { main: '#c9185b', deep: '#b01250', tint: '#fce1ec', party: ['#e0245e', '#ae39b1', '#6650df', '#ff9cc1'] },
-  'double-up': { main: '#f08a24', deep: '#a03f00', tint: '#ffe8c4', party: ['#ffd94f', '#ffa03c', '#f0604f', '#c92653'] },
-  quilt: { main: '#0f7478', deep: '#0f7074', tint: '#d3efeb', party: ['#f27a5e', '#f3bf45', '#62b877', '#55a5de', '#8653c0'] },
-  'chai-sort': { main: '#a34a1c', deep: '#8a3c14', tint: '#fbe3d3', party: ['#b9672c', '#86b84c', '#cf2f63', '#3f63cf', '#f6cd3c'] },
-  'split-the-bill': { main: '#a3259c', deep: '#8d1c87', tint: '#fbdcf7', party: ['#2563c9', '#d8641c', '#a3259c', '#f2cb50'] },
-  cables: { main: '#1d2648', deep: '#1d2648', tint: '#ffefb0', party: ['#ffd84a', '#f5b400', '#7482b5', '#fff6cf'] },
-  classic: { main: '#1f5fd1', deep: '#1b56c0', tint: '#dbe7ff', party: ['#1f5fd1', '#63a4ff', '#cc1f63', '#f2cb50'] },
-  mini: { main: '#14803f', deep: '#107038', tint: '#d6f1de', party: ['#14803f', '#62c98a', '#0a69c4', '#f2cb50'] }
+// Scraps of paper for each game. Its main colours come from the stylesheet.
+const PARTY = {
+  trail: ['#e0245e', '#ae39b1', '#6650df', '#ff9cc1'],
+  'double-up': ['#ffd94f', '#ffa03c', '#f0604f', '#c92653'],
+  quilt: ['#f27a5e', '#f3bf45', '#62b877', '#55a5de', '#8653c0'],
+  'chai-sort': ['#b9672c', '#86b84c', '#cf2f63', '#3f63cf', '#f6cd3c'],
+  'split-the-bill': ['#2563c9', '#d8641c', '#a3259c', '#f2cb50'],
+  cables: ['#ffd84a', '#f5b400', '#7482b5', '#fff6cf'],
+  classic: ['#1f5fd1', '#63a4ff', '#cc1f63', '#f2cb50'],
+  mini: ['#14803f', '#62c98a', '#0a69c4', '#f2cb50']
 };
-export const certificateColours = (gameId) => COLOURS[gameId];
+export const partyColours = (gameId) => PARTY[gameId];
+
+/** A game's light colours, read from its drawing, so a certificate looks the same in any theme. */
+export function certificateColours(emblem) {
+  const style = getComputedStyle(emblem);
+  const read = (name) => style.getPropertyValue(name).trim();
+  // Yellow is too pale for a frame and lettering, so Cables uses its night blue.
+  if (emblem.dataset.game === 'cables') return { main: '#1d2648', deep: '#1d2648', tint: read('--light-canvas') };
+  return { main: read('--light-game'), deep: read('--light-text'), tint: read('--light-canvas') };
+}
 
 const INK = '#1b1733';
 const SOFT = '#4d4a66';
@@ -141,7 +150,7 @@ async function pictureOf(svg) {
 /** Draws the certificate. Leave the stamp off to land one on top of it. */
 export async function drawCertificate(canvas, { info, date, seconds, hints, streak, name, emblem, stamp = true }) {
   const { day, extra } = splitId(date);
-  const colours = COLOURS[info.id];
+  const colours = certificateColours(emblem);
   const drawing = await pictureOf(emblem);
   try {
     await Promise.all(['800 60px Anybody', '700 40px "Atkinson Hyperlegible Next"', '400 40px "Atkinson Hyperlegible Next"'].map((font) => document.fonts.load(font)));

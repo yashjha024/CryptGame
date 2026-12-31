@@ -68,7 +68,7 @@
 
 /* Always the light colours, even in the dark theme. */
 .app-shell .dialog .certificate__art .emblem {
-  --game: var(--certificate);
+  --game: var(--light-game);
   --game-ink: #fff;
   --text: #1b1733;
 }

@@ -68,6 +68,9 @@ export function readGame(game, date) {
 
 export const writeGame = (game, date, state) => write(saveKeyFor(game, date), { ...state, date });
 
+/** The last saved daily game of this kind, whatever its date. */
+export const readLatest = (game) => read(saveKey(game));
+
 /** Which extra puzzle to open: the one left unfinished, or the next new one. */
 export function extraToPlay(game, day) {
   const saved = read(saveKey(`${game}-extra`));
@@ -94,6 +97,7 @@ export function loadSaved(game, date, { initial, clean, isSolved, started }) {
     state: current,
     hints: count(saved?.hints),
     seconds: count(saved?.seconds),
+    hintedAt: state && Number.isInteger(saved.hintedAt) && saved.hintedAt >= 0 && saved.hintedAt <= count(saved.seconds) ? saved.hintedAt : null,
     solved: isSolved(current),
     started: started(current)
   };

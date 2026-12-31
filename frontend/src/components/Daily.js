@@ -7,7 +7,7 @@ import SplitBill from './SplitBill';
 import Sudoku from './Sudoku';
 import Trail from './Trail';
 import { extraId, extraToPlay } from '../game/daily';
-import { dailyGame } from '../game/dailyGames';
+import { dailyGame, glance } from '../game/dailyGames';
 import useToday from '../hooks/useToday';
 
 const SCREENS = {
@@ -29,7 +29,7 @@ export default function Daily({ gameId, more = false, onNavigate }) {
   const [day, setDay] = useState(today);
   const [extra, setExtra] = useState(() => extraToPlay(info.saveName, today));
   // The day's own puzzle comes first.
-  const [tooSoon] = useState(() => more && !info.load(today).solved);
+  const [tooSoon] = useState(() => more && !glance(info, today).solved);
 
   useEffect(() => {
     if (tooSoon) onNavigate(info.path, { replace: true });

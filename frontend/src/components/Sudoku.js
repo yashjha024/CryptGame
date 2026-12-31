@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { PuzzlePage } from './DailyGame';
+import { HintButton, PuzzlePage } from './DailyGame';
 import SudokuBoard from './SudokuBoard';
 import { Button } from './Shell';
 import { completedBy, findConflicts, loadSudoku, nextStep, peersOf, SIZES } from '../game/sudoku';
@@ -187,7 +187,7 @@ export default function Sudoku({ info, date, ...page }) {
         <Button variant="secondary" onClick={daily.undo} disabled={!daily.canUndo}>Undo</Button>
         <Button variant="secondary" onClick={erase}>Erase</Button>
         <Button variant="secondary" onClick={() => setNoting((on) => !on)} aria-pressed={noting}>Notes</Button>
-        <Button variant="secondary" onClick={hint}>Hint</Button>
+        <HintButton daily={daily} onHint={hint} />
       </div>
       <p className="puzzle__message" role="status">
         {daily.message || (noting ? 'Notes are on: small numbers to remind you what could go in a square.' : '')}

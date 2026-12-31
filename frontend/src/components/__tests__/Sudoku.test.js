@@ -12,6 +12,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date(2027, 0, 1, 10));
   localStorage.clear();
+  // These players know the games; Lesson.test.js covers the ones who don't.
+  localStorage.setItem('cryptic-learned', JSON.stringify(['trail', 'double-up', 'quilt', 'chai-sort', 'split-the-bill', 'cables', 'sudoku']));
   window.scrollTo = jest.fn();
   window.history.replaceState(null, '', '/sudoku/mini');
 });
@@ -19,7 +21,10 @@ afterEach(() => jest.useRealTimers());
 
 const cells = () => screen.getAllByRole('gridcell');
 const board = () => screen.getByRole('grid');
-const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+const click = (name) => {
+  fireEvent.click(screen.getByRole('button', { name }));
+  if (name === 'Hint') act(() => jest.advanceTimersByTime(15000)); // past the wait for the next one
+};
 const type = (cell, key) => {
   fireEvent.click(cells()[cell]);
   fireEvent.keyDown(cells()[cell], { key: String(key) });
