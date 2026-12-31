@@ -2,7 +2,11 @@
 
 Cryptic (CryptGame) is a free browser game site, built with React:
 
-- **Daily Sudoku**: a 9×9 and a 6×6 puzzle each day, the same for everyone, with hints, notes, a streak and shareable results. Puzzles are made in the browser from the date, and progress stays in `localStorage`.
+- **Daily puzzles**, the same for everyone, with hints, undo, a shared streak and shareable results. Puzzles are made in the browser from the date, and progress stays in `localStorage`.
+  - **Sudoku** (9×9) and **Sudoku Mini** (6×6)
+  - **Trail**: draw one line through the numbers in order, filling every square.
+  - **Quilt**: cover the grid with rectangles that match their numbers.
+  - **Double Up**: join matching neighbours until one number is left.
 - **CipherQuest Game Mode**: a 15-level interactive cipher challenge.
 - **Cipher Utility Mode**: a tool for encrypting and decrypting text with supported classical ciphers.
 

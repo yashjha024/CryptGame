@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Home from './components/Home';
 import CipherGame from './components/CipherGame';
 import CipherLab from './components/CipherLab';
-import Sudoku from './components/Sudoku';
+import Daily from './components/Daily';
 import { AboutDialog, SiteHeader } from './components/Shell';
 import { readProgress } from './game/progress';
 import useRoute from './hooks/useRoute';
@@ -80,7 +80,7 @@ function App() {
 
       {screen === 'home' && <Home onPlay={playGame} onNavigate={navigate} />}
 
-      {screen === 'sudoku' && <Sudoku sizeId={route.size} onNavigate={navigate} />}
+      {screen === 'daily' && <Daily gameId={route.game} onNavigate={navigate} />}
 
       {game && (
         <div hidden={screen !== 'game'}>

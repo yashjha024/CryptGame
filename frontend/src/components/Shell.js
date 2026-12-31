@@ -34,7 +34,7 @@ export function Link({ to, onNavigate, children, ...rest }) {
 }
 
 const NAV_LINKS = [
-  { to: '/sudoku', name: 'Sudoku', screen: 'sudoku' },
+  { to: '/', name: 'Puzzles', screen: 'daily' },
   { to: '/cipherquest', name: 'CipherQuest', screen: 'game' },
   { to: '/lab', name: 'Cipher Lab', screen: 'lab' }
 ];
@@ -148,7 +148,7 @@ export function AboutDialog({ open, onClose }) {
         onKeyDown={trapFocus}
       >
         <h2 id="about-title">About Cryptic</h2>
-        <p>Cryptic is a home for free puzzle games you play in your browser, with new Sudoku puzzles every day.</p>
+        <p>Cryptic is a home for free puzzle games you play in your browser, with new puzzles every day.</p>
         <p>Your games and your streak are saved in this browser only. More daily puzzles are planned.</p>
         <p>
           Made by{' '}

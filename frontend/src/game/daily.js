@@ -56,6 +56,29 @@ export function readGame(game, date) {
 
 export const writeGame = (game, date, state) => write(saveKey(game), { ...state, date });
 
+/**
+ * Today's game, picking up a saved one. `clean` returns the saved state, or
+ * null when it doesn't fit the puzzle; damaged data starts a new game.
+ */
+export function loadSaved(game, date, { initial, clean, isSolved, started }) {
+  const saved = readGame(game, date);
+  let state = null;
+  try {
+    state = saved && clean(saved);
+  } catch (e) {
+    // The saved data has the wrong shape.
+  }
+  const count = (value) => (state && Number.isInteger(value) && value >= 0 ? value : 0);
+  const current = state || initial;
+  return {
+    state: current,
+    hints: count(saved?.hints),
+    seconds: count(saved?.seconds),
+    solved: isSolved(current),
+    started: started(current)
+  };
+}
+
 function readStreak() {
   const saved = read(STREAK_KEY);
   const valid = saved && /^\d{4}-\d\d-\d\d$/.test(saved.last) && Number.isInteger(saved.days) && saved.days > 0;

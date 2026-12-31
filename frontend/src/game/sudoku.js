@@ -6,6 +6,9 @@
  * each puzzle has exactly one solution. The same deductions explain the hints.
  */
 
+import { loadSaved } from './daily';
+import { seededRandom, shuffle } from './random';
+
 export const SIZES = {
   classic: { id: 'classic', name: 'Sudoku', path: '/sudoku', n: 9, boxRows: 3, boxCols: 3, clues: 36 },
   mini: { id: 'mini', name: 'Sudoku Mini', path: '/sudoku/mini', n: 6, boxRows: 2, boxCols: 3, clues: 14 }
@@ -73,27 +76,6 @@ function solvableByLogic(sizeId, puzzle) {
   return grid.every(Boolean);
 }
 
-/** Small seeded random generator (FNV-1a hash into mulberry32). */
-function seededRandom(text) {
-  let state = 2166136261;
-  for (let i = 0; i < text.length; i++) state = Math.imul(state ^ text.charCodeAt(i), 16777619);
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function shuffle(list, random) {
-  const result = [...list];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
 function fillGrid(sizeId, random) {
   const grid = Array(SIZES[sizeId].n ** 2).fill(0);
   const fill = () => {
@@ -155,4 +137,32 @@ export function findConflicts(sizeId, grid) {
     if (value && LAYOUTS[sizeId].peers[cell].some((peer) => grid[peer] === value)) conflicts.add(cell);
   });
   return conflicts;
+}
+
+const matches = (values, solution) => values.every((value, cell) => value === solution[cell]);
+
+/** Today's game for a size, picking up a saved one. */
+export function loadSudoku(sizeId, date) {
+  const puzzle = dailyPuzzle(sizeId, date);
+  const { givens, solution } = puzzle;
+  const isNumber = (value) => Number.isInteger(value) && value >= 0 && value <= SIZES[sizeId].n;
+  return {
+    ...puzzle,
+    ...loadSaved(`sudoku-${sizeId}`, date, {
+      initial: { values: [...givens], notes: givens.map(() => []) },
+      isSolved: ({ values }) => matches(values, solution),
+      started: ({ values }) => values.some((value, cell) => value !== givens[cell]),
+      clean: ({ values, notes }) => {
+        if (values.length !== givens.length) return null;
+        if (!values.every((value, cell) => isNumber(value) && (!givens[cell] || value === givens[cell]))) return null;
+        return {
+          values,
+          notes: givens.map((_, cell) => {
+            const list = Array.isArray(notes) ? notes[cell] : null;
+            return Array.isArray(list) ? list.filter((value) => value > 0 && isNumber(value)) : [];
+          })
+        };
+      }
+    })
+  };
 }

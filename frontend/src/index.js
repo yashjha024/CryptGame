@@ -4,6 +4,7 @@ import './index.css';
 import './styles/cryptic.css';
 import './styles/home.css';
 import './styles/sudoku.css';
+import './styles/puzzles.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 

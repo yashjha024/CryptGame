@@ -14,7 +14,7 @@
       "destination": "/api/decrypt"
     },
     {
-      "source": "/(sudoku|sudoku/mini|cipherquest|lab)",
+      "source": "/(sudoku|sudoku/mini|trail|quilt|double-up|cipherquest|lab)",
       "destination": "/index.html"
     }
   ],

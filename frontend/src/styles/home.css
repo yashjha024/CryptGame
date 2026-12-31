@@ -25,9 +25,8 @@
 /* ---------- Today's puzzles ---------- */
 
 .daily {
-  grid-template: 'intro classic mini' auto / minmax(0, 1fr) auto auto;
-  align-items: end;
-  gap: 40px 56px;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  gap: 28px 44px;
   max-width: 1240px;
   margin: 0 auto;
   padding: 22px 34px 72px;
@@ -35,58 +34,66 @@
 }
 
 .daily__intro {
-  grid-area: intro;
-  align-self: start;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 42ch);
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 48px;
+  display: grid;
 }
 
 .home h1 {
   font-family: Anybody, sans-serif;
-  font-size: clamp(40px, 5.4vw, 72px);
+  font-size: clamp(38px, 4.5vw, 56px);
   font-variation-settings: 'wdth' 125, 'wght' 800;
   letter-spacing: -0.03em;
   line-height: 1;
   text-wrap: balance;
 }
 
-.daily__intro p {
-  max-width: 38ch;
-  margin-top: 24px;
-}
-
 .daily__intro .daily__streak {
   color: var(--violet);
-  margin-top: 12px;
+  margin-top: 4px;
   font-weight: 700;
+}
+
+.daily__game {
+  --board: 176px;
+  align-items: center;
+  gap: 20px;
+  display: flex;
 }
 
 .daily__game--classic {
   --board: 400px;
-  grid-area: classic;
-}
-
-.daily__game--mini {
-  --board: 232px;
-  grid-area: mini;
+  flex-direction: column;
+  grid-row: span 2;
+  align-items: flex-start;
 }
 
 .daily__board {
   color: inherit;
+  flex: none;
   text-decoration: none;
   display: block;
 }
 
+.daily__text {
+  min-width: 0;
+}
+
 .home .daily h2 {
-  margin-top: 18px;
-  font-size: 26px;
+  font-size: 22px;
 }
 
 .daily__game p {
   color: var(--muted);
   margin-top: 4px;
+  line-height: 1.35;
 }
 
 .daily__game .button {
-  min-width: 132px;
+  min-width: 112px;
   margin-top: 14px;
 }
 
@@ -425,15 +432,22 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .daily {
-    grid-template: 'intro intro' auto 'classic mini' auto / auto 1fr;
-    justify-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .daily__intro p {
-    max-width: 60ch;
-    margin-top: 16px;
+  .daily__intro {
+    grid-template-columns: minmax(0, 60ch);
+  }
+
+  .daily__game--classic {
+    --board: 300px;
+    flex-direction: row;
+    grid-column: 1 / -1;
+    grid-row: auto;
+    align-items: center;
+    gap: 32px;
   }
 }
 
@@ -460,14 +474,10 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 800px) {
   .daily {
-    grid-template: 'intro' 'classic' 'mini' / minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 28px;
-  }
-
-  .daily__game--classic {
-    --board: min(400px, calc(100vw - 36px));
   }
 }
 
@@ -484,9 +494,26 @@
     font-size: 21px;
   }
 
-  .daily__game .button,
   .hero__next .button,
   .lab-intro .button {
     width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .daily__game {
+    --board: 132px;
+    gap: 16px;
+  }
+
+  .daily__game .button {
+    padding: 0 14px;
+  }
+
+  .daily__game--classic {
+    --board: calc(100vw - 36px);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
   }
 }

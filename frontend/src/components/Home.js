@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import CipherDisk from './CipherDisk';
 import { Link } from './Shell';
-import { loadSudoku } from './Sudoku';
+import { DoubleUpPicture } from './DoubleUp';
+import { QuiltPicture } from './Quilt';
 import { SudokuPreview } from './SudokuBoard';
+import { TrailPicture } from './Trail';
 import { PLANNED } from '../game/catalog';
 import { guideFor, shiftLetter } from '../game/cipherGuides';
 import { currentStreak, formatTime, longDate, weekday } from '../game/daily';
+import { DAILY_GAMES } from '../game/dailyGames';
+import { play } from '../game/doubleUp';
 import { generateLevel } from '../game/levels';
 import { readProgress } from '../game/progress';
-import { SIZES } from '../game/sudoku';
 import useToday from '../hooks/useToday';
 
 const MESSAGE = ['YOU', 'JUST', 'BROKE', 'A CODE'];
@@ -38,28 +41,45 @@ function streakText({ days, playedToday }) {
   return playedToday ? `You’re on ${length}.` : `You’re on ${length}. Finish one today to keep it.`;
 }
 
-function DailyCard({ sizeId, today, note, onNavigate }) {
-  const size = SIZES[sizeId];
-  const [game] = useState(() => loadSudoku(sizeId, today));
+const PICTURES = {
+  classic: (game) => <SudokuPreview sizeId="classic" givens={game.givens} values={game.state.values} solved={game.solved} />,
+  mini: (game) => <SudokuPreview sizeId="mini" givens={game.givens} values={game.state.values} solved={game.solved} />,
+  trail: (game) => (
+    <span className="trail-board">
+      <TrailPicture numbers={game.numbers} walls={game.walls} path={game.state.path} solved={game.solved} />
+    </span>
+  ),
+  quilt: (game) => (
+    <span className="quilt-board">
+      <QuiltPicture clues={game.clues} pieces={game.state.pieces} solved={game.solved} />
+    </span>
+  ),
+  'double-up': (game) => <DoubleUpPicture board={play(game.start, game.state.moves)} />
+};
+
+function DailyCard({ info, today, onNavigate }) {
+  const [game] = useState(() => info.load(today));
   const action = game.solved ? 'See your result' : game.started ? 'Continue' : 'Play';
   return (
-    <article className={`daily__game daily__game--${sizeId}`}>
-      <Link to={size.path} onNavigate={onNavigate} className="daily__board" tabIndex={-1} aria-hidden="true">
-        <SudokuPreview sizeId={sizeId} givens={game.givens} values={game.values} solved={game.solved} />
+    <article className={`daily__game daily__game--${info.id}`}>
+      <Link to={info.path} onNavigate={onNavigate} className="daily__board" tabIndex={-1} aria-hidden="true">
+        {PICTURES[info.id](game)}
       </Link>
-      <h2>{size.name}</h2>
-      <p>
-        {game.solved && `Solved in ${formatTime(game.seconds)}.`}
-        {!game.solved && (game.started ? `${game.values.filter((value) => !value).length} squares to go.` : note)}
-      </p>
-      <Link
-        to={size.path}
-        onNavigate={onNavigate}
-        className={`button button--${game.solved ? 'secondary' : 'primary'}`}
-        aria-label={`${action}: ${size.name}`}
-      >
-        {action}
-      </Link>
+      <div className="daily__text">
+        <h2>{info.name}</h2>
+        <p>
+          {game.solved && `Solved in ${formatTime(game.seconds)}.`}
+          {!game.solved && (game.started ? info.left(game) : info.note)}
+        </p>
+        <Link
+          to={info.path}
+          onNavigate={onNavigate}
+          className={`button button--${game.solved ? 'secondary' : 'primary'}`}
+          aria-label={`${action}: ${info.name}`}
+        >
+          {action}
+        </Link>
+      </div>
     </article>
   );
 }
@@ -70,11 +90,14 @@ function Daily({ onNavigate }) {
     <section className="daily" aria-labelledby="daily-title">
       <div className="daily__intro">
         <h1 id="daily-title">{weekday(today)}’s puzzles</h1>
-        <p>{longDate(today)}. Free to play, with no account. Everyone gets the same ones, and new ones arrive at midnight.</p>
-        <p className="daily__streak">{streakText(currentStreak(today))}</p>
+        <div>
+          <p>{longDate(today)}. Free to play, with no account. Everyone gets the same ones, and new ones arrive at midnight.</p>
+          <p className="daily__streak">{streakText(currentStreak(today))}</p>
+        </div>
       </div>
-      <DailyCard key={`classic${today}`} sizeId="classic" today={today} note="The full nine by nine." onNavigate={onNavigate} />
-      <DailyCard key={`mini${today}`} sizeId="mini" today={today} note="Six by six, for a short break." onNavigate={onNavigate} />
+      {DAILY_GAMES.map((info) => (
+        <DailyCard key={`${info.id}${today}`} info={info} today={today} onNavigate={onNavigate} />
+      ))}
     </section>
   );
 }

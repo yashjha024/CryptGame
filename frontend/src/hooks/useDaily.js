@@ -1,0 +1,64 @@
+import { useEffect, useRef, useState } from 'react';
+import { recordFinish, writeGame } from '../game/daily';
+
+/**
+ * State shared by every daily puzzle: moves with undo, the clock, hints used,
+ * the message line, saving, and counting the day once it is finished.
+ */
+export default function useDaily({ saveName, date, loaded, isSolved }) {
+  const [state, setState] = useState(loaded.state);
+  const [past, setPast] = useState([]);
+  const [hints, setHints] = useState(loaded.hints);
+  const [seconds, setSeconds] = useState(loaded.seconds);
+  const [message, setMessage] = useState('');
+  // The latest state, for pointer moves that arrive faster than renders.
+  const latest = useRef(state);
+  const solved = isSolved(state);
+
+  // The clock stops while the page is hidden.
+  useEffect(() => {
+    if (solved) return undefined;
+    const timer = setInterval(() => {
+      if (!document.hidden) setSeconds((current) => current + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [solved]);
+
+  useEffect(() => {
+    writeGame(saveName, date, { ...state, hints, seconds, solved });
+  }, [saveName, date, state, hints, seconds, solved]);
+
+  /** Makes a move. `sameMove` folds it into the last one, as when a drag goes on. */
+  const commit = (next, { sameMove = false } = {}) => {
+    const before = latest.current;
+    latest.current = next;
+    if (!sameMove) setPast((list) => [...list, before]);
+    setState(next);
+    if (isSolved(next)) {
+      setMessage('');
+      recordFinish(date);
+    }
+  };
+
+  const undo = () => {
+    if (solved || !past.length) return;
+    setMessage('');
+    latest.current = past[past.length - 1];
+    setState(latest.current);
+    setPast(past.slice(0, -1));
+  };
+
+  return {
+    state,
+    latest,
+    solved,
+    hints,
+    seconds,
+    message,
+    say: setMessage,
+    commit,
+    undo,
+    canUndo: past.length > 0,
+    useHint: () => setHints((current) => current + 1)
+  };
+}
