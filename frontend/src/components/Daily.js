@@ -1,13 +1,25 @@
 import React, { useEffect, useState } from 'react';
+import Cables from './Cables';
+import ChaiSort from './ChaiSort';
 import DoubleUp from './DoubleUp';
 import Quilt from './Quilt';
+import SplitBill from './SplitBill';
 import Sudoku from './Sudoku';
 import Trail from './Trail';
 import { extraId, extraToPlay } from '../game/daily';
 import { dailyGame } from '../game/dailyGames';
 import useToday from '../hooks/useToday';
 
-const SCREENS = { classic: Sudoku, mini: Sudoku, trail: Trail, quilt: Quilt, 'double-up': DoubleUp };
+const SCREENS = {
+  trail: Trail,
+  'double-up': DoubleUp,
+  quilt: Quilt,
+  'chai-sort': ChaiSort,
+  'split-the-bill': SplitBill,
+  cables: Cables,
+  classic: Sudoku,
+  mini: Sudoku
+};
 
 /** Opens the day's puzzle or, with `more`, extra ones to play once that is solved. */
 export default function Daily({ gameId, more = false, onNavigate }) {

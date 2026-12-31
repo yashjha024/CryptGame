@@ -8,6 +8,9 @@ export const ROUTES = {
   '/trail': { screen: 'daily', game: 'trail', title: 'Trail | Cryptic' },
   '/quilt': { screen: 'daily', game: 'quilt', title: 'Quilt | Cryptic' },
   '/double-up': { screen: 'daily', game: 'double-up', title: 'Double Up | Cryptic' },
+  '/chai-sort': { screen: 'daily', game: 'chai-sort', title: 'Chai Sort | Cryptic' },
+  '/split-the-bill': { screen: 'daily', game: 'split-the-bill', title: 'Split the Bill | Cryptic' },
+  '/cables': { screen: 'daily', game: 'cables', title: 'Cables | Cryptic' },
   '/cipherquest': { screen: 'game', game: 'cipherquest', title: 'CipherQuest | Cryptic' },
   '/lab': { screen: 'lab', game: 'lab', title: 'Cipher Lab | Cryptic' }
 };

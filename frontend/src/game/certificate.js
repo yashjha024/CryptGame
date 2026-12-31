@@ -33,6 +33,9 @@ const COLOURS = {
   trail: { main: '#c9185b', deep: '#b01250', tint: '#fce1ec', party: ['#e0245e', '#ae39b1', '#6650df', '#ff9cc1'] },
   'double-up': { main: '#f08a24', deep: '#a03f00', tint: '#ffe8c4', party: ['#ffd94f', '#ffa03c', '#f0604f', '#c92653'] },
   quilt: { main: '#0f7478', deep: '#0f7074', tint: '#d3efeb', party: ['#f27a5e', '#f3bf45', '#62b877', '#55a5de', '#8653c0'] },
+  'chai-sort': { main: '#a34a1c', deep: '#8a3c14', tint: '#fbe3d3', party: ['#b9672c', '#86b84c', '#cf2f63', '#3f63cf', '#f6cd3c'] },
+  'split-the-bill': { main: '#a3259c', deep: '#8d1c87', tint: '#fbdcf7', party: ['#2563c9', '#d8641c', '#a3259c', '#f2cb50'] },
+  cables: { main: '#1d2648', deep: '#1d2648', tint: '#ffefb0', party: ['#ffd84a', '#f5b400', '#7482b5', '#fff6cf'] },
   classic: { main: '#1f5fd1', deep: '#1b56c0', tint: '#dbe7ff', party: ['#1f5fd1', '#63a4ff', '#cc1f63', '#f2cb50'] },
   mini: { main: '#14803f', deep: '#107038', tint: '#d6f1de', party: ['#14803f', '#62c98a', '#0a69c4', '#f2cb50'] }
 };

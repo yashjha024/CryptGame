@@ -58,6 +58,46 @@ const Quilt = ({ id }) => (
   </>
 );
 
+const ChaiSort = () => (
+  <>
+    <path fill="#cf2f63" d="M30 84h60l-3 22a10 10 0 0 1-10 8H43a10 10 0 0 1-10-8z" />
+    <path fill="#86b84c" d="M27 60h66l-3 24H30z" />
+    <path fill="#b9672c" d="M24 36h72l-3 24H27z" />
+    <path className="emblem__glass" d="M20 18l12 88a10 10 0 0 0 10 8h36a10 10 0 0 0 10-8l12-88z" />
+    <path fill="#fff" fillOpacity="0.4" d="M34 42h9l6 62h-7z" />
+  </>
+);
+
+const SplitBill = () => (
+  <>
+    <path fill="#fffdf8" d="M12 8h44v98l-7-7-8 8-7-8-7 8-8-8-7 7z" transform="rotate(-5 34 60)" />
+    <path fill="#fffdf8" d="M64 8h44v98l-7-7-8 8-7-8-7 8-8-8-7 7z" transform="rotate(5 86 60)" />
+    <g fill="#2563c9" transform="rotate(-5 34 60)">
+      <rect x="20" y="20" width="28" height="9" rx="4" />
+      <rect x="20" y="36" width="20" height="9" rx="4" />
+      <rect x="20" y="66" width="28" height="18" rx="5" />
+    </g>
+    <g fill="#d8641c" transform="rotate(5 86 60)">
+      <rect x="72" y="20" width="20" height="9" rx="4" />
+      <rect x="72" y="36" width="28" height="9" rx="4" />
+      <rect x="72" y="66" width="28" height="18" rx="5" />
+    </g>
+  </>
+);
+
+const Cables = () => (
+  <>
+    <rect fill="#10162f" x="4" y="4" width="112" height="112" rx="14" />
+    <path fill="none" stroke="#ffd84a" strokeWidth="10" strokeLinejoin="round" d="M32 88H60V32H88" />
+    <path fill="none" stroke="#7482b5" strokeWidth="10" d="M88 116V88" />
+    <circle fill="#ffd84a" fillOpacity="0.3" cx="88" cy="32" r="22" />
+    <circle fill="#fff6cf" stroke="#ffd84a" strokeWidth="5" cx="88" cy="32" r="12" />
+    <circle fill="#2b3664" stroke="#7482b5" strokeWidth="5" cx="88" cy="86" r="12" />
+    <rect fill="#ffd84a" x="16" y="72" width="32" height="32" rx="8" />
+    <path fill="#10162f" d="M35 76L25 90H32L30 100L40 86H33Z" />
+  </>
+);
+
 const Sudoku = () => (
   <>
     <rect className="emblem__paper" x="6" y="6" width="108" height="108" rx="8" />
@@ -81,7 +121,16 @@ const Mini = () => (
   </>
 );
 
-const DRAWINGS = { trail: Trail, 'double-up': DoubleUp, quilt: Quilt, classic: Sudoku, mini: Mini };
+const DRAWINGS = {
+  trail: Trail,
+  'double-up': DoubleUp,
+  quilt: Quilt,
+  'chai-sort': ChaiSort,
+  'split-the-bill': SplitBill,
+  cables: Cables,
+  classic: Sudoku,
+  mini: Mini
+};
 
 export default function Emblem({ game, solved }) {
   const Drawing = DRAWINGS[game];

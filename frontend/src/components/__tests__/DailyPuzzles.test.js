@@ -271,7 +271,7 @@ describe('extra puzzles', () => {
 });
 
 describe('homepage', () => {
-  const PATHS = ['/trail', '/double-up', '/quilt', '/sudoku', '/sudoku/mini'];
+  const PATHS = ['/trail', '/double-up', '/quilt', '/chai-sort', '/split-the-bill', '/cables', '/sudoku', '/sudoku/mini'];
   const mainButton = (name) => screen.getByRole('link', { name });
   const playOut = (path) => {
     const { unmount } = open(path);
@@ -279,7 +279,7 @@ describe('homepage', () => {
     unmount();
   };
 
-  test('lists all five puzzles and starts with the first', () => {
+  test('lists all eight puzzles and starts with the first', () => {
     open('/');
     const links = screen.getAllByRole('listitem').map((item) => within(item).getByRole('link'));
     expect(links.map((link) => link.getAttribute('href'))).toEqual(PATHS);
@@ -299,16 +299,16 @@ describe('homepage', () => {
     playOut('/trail');
     const { unmount } = open('/');
     expect(screen.getByRole('link', { name: 'Trail Solved in 0:00' })).toHaveAttribute('href', '/trail');
-    expect(screen.getByText(/1 of 5 solved/)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 8 solved/)).toBeInTheDocument();
     expect(mainButton('Play Double Up')).toHaveAttribute('href', '/double-up');
     unmount();
 
     PATHS.slice(1).forEach(playOut);
     const { unmount: closeQuilt } = open('/quilt');
-    expect(screen.getByText('All five solved today. New ones at midnight.')).toBeInTheDocument();
+    expect(screen.getByText('All 8 solved today. New ones at midnight.')).toBeInTheDocument();
     closeQuilt();
     open('/');
-    expect(screen.getAllByRole('link', { name: /Solved in/ })).toHaveLength(5);
+    expect(screen.getAllByRole('link', { name: /Solved in/ })).toHaveLength(8);
     expect(mainButton('Play another Trail')).toHaveAttribute('href', '/trail/more');
   });
 });

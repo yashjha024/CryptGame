@@ -7,6 +7,9 @@ Cryptic (CryptGame) is a free browser game site, built with React:
   - **Trail**: draw one line through the numbers in order, filling every square.
   - **Quilt**: cover the grid with rectangles that match their numbers.
   - **Double Up**: join matching neighbours until one number is left.
+  - **Chai Sort**: pour until every glass holds one drink.
+  - **Split the Bill**: share the items so two people pay the same.
+  - **Cables**: turn the tiles until power reaches every lamp.
 - **CipherQuest Game Mode**: a 15-level interactive cipher challenge.
 - **Cipher Utility Mode**: a tool for encrypting and decrypting text with supported classical ciphers.
 

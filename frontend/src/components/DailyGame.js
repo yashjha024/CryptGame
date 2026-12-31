@@ -6,14 +6,14 @@ import { currentStreak, formatTime, hintsText, longDate, splitId } from '../game
 import { DAILY_GAMES, morePath, stateOf } from '../game/dailyGames';
 import { setMotion, useMotion } from '../hooks/motion';
 
-/** Today's five games, to see what's left and jump to another. */
+/** Today's games, to see what's left and jump to another. */
 function TodaysGames({ info, day, onNavigate }) {
   // The game just finished may not be saved yet, but is solved.
   const states = DAILY_GAMES.map((game) => (game.id === info.id ? 'solved' : stateOf(game.load(day))));
   const solved = states.filter((state) => state === 'solved').length;
   return (
     <nav className="todays" aria-label="Today’s puzzles">
-      <p>{solved === states.length ? 'All five solved today. New ones at midnight.' : `${solved} of ${states.length} solved today`}</p>
+      <p>{solved === states.length ? `All ${solved} solved today. New ones at midnight.` : `${solved} of ${states.length} solved today`}</p>
       <ul>
         {DAILY_GAMES.map((game, i) => (
           <li key={game.id}>

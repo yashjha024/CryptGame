@@ -63,12 +63,12 @@ function Today({ onNavigate }) {
           {longDate(today)}. {solved ? `${solved} of ${DAILY_GAMES.length} solved.` : 'New ones at midnight.'}
         </span> <strong>{streakText(currentStreak(today))}</strong>
       </p>
+      <MainButton key={`button${today}`} today={today} onNavigate={onNavigate} />
       <ul className="daily__games" key={today}>
         {DAILY_GAMES.map((info) => (
           <GameTile key={info.id} info={info} today={today} onNavigate={onNavigate} />
         ))}
       </ul>
-      <MainButton key={`button${today}`} today={today} onNavigate={onNavigate} />
     </section>
   );
 }

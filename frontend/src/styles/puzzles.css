@@ -110,7 +110,7 @@
   padding: 0;
 }
 
-/* Today's five games, after finishing one. */
+/* Today's games, after finishing one. */
 .todays {
   border-top: 1px solid var(--border);
   margin-top: 28px;
@@ -118,8 +118,8 @@
 }
 
 .todays ul {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
@@ -626,18 +626,18 @@
   }
 
   /* Messages go straight under the board, where they can be seen while playing. */
-  :is(.puzzle--trail, .puzzle--quilt, .puzzle--double-up) .puzzle__side {
+  .puzzle:not(.puzzle--classic, .puzzle--mini) .puzzle__side {
     flex-direction: column;
     display: flex;
   }
 
-  :is(.puzzle--trail, .puzzle--quilt, .puzzle--double-up) .puzzle__message {
+  .puzzle:not(.puzzle--classic, .puzzle--mini) .puzzle__message {
     order: -1;
     min-height: 3em;
     margin: 0 0 6px;
   }
 
-  .puzzle--double-up .puzzle__message + .button {
+  :is(.puzzle--double-up, .puzzle--chai-sort) .puzzle__message + .button {
     order: -1;
     margin-bottom: 14px;
   }

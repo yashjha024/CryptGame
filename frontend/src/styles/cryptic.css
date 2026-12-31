@@ -179,6 +179,48 @@ html[data-theme='dark'] body {
   --game-text: #ffb19c;
 }
 
+.app-shell [data-game='chai-sort'],
+.app-shell[data-game='chai-sort'] {
+  --game: #a34a1c;
+  --game-ink: #fff;
+  --game-text: #8a3c14;
+}
+
+.app-shell [data-game='split-the-bill'],
+.app-shell[data-game='split-the-bill'] {
+  --game: #a3259c;
+  --game-ink: #fff;
+  --game-text: #8d1c87;
+}
+
+.app-shell [data-game='cables'],
+.app-shell[data-game='cables'] {
+  --game: #f5c21a;
+  --game-ink: #1b1733;
+  --game-text: #6f5200;
+}
+
+.app-shell[data-theme='dark'] [data-game='chai-sort'],
+.app-shell[data-theme='dark'][data-game='chai-sort'] {
+  --game: #f0a06e;
+  --game-ink: #2e1408;
+  --game-text: #f7b48a;
+}
+
+.app-shell[data-theme='dark'] [data-game='split-the-bill'],
+.app-shell[data-theme='dark'][data-game='split-the-bill'] {
+  --game: #f29be9;
+  --game-ink: #35102f;
+  --game-text: #f7b3f0;
+}
+
+.app-shell[data-theme='dark'] [data-game='cables'],
+.app-shell[data-theme='dark'][data-game='cables'] {
+  --game: #ffd84a;
+  --game-ink: #231c00;
+  --game-text: #ffe07a;
+}
+
 /* On its own page a game tints everything, and its colour does brass's and
    violet's jobs. */
 .app-shell[data-game='trail'] {
@@ -249,6 +291,36 @@ html[data-theme='dark'] body {
 .app-shell[data-theme='dark'][data-game='lab'] {
   --canvas: #331a16;
   --surface: #4e2a23;
+}
+
+.app-shell[data-game='chai-sort'] {
+  --surface: #fff;
+  --canvas: #fbe3d3;
+}
+
+.app-shell[data-game='split-the-bill'] {
+  --surface: #fff;
+  --canvas: #fbdcf7;
+}
+
+.app-shell[data-game='cables'] {
+  --surface: #fff;
+  --canvas: #ffefb0;
+}
+
+.app-shell[data-theme='dark'][data-game='chai-sort'] {
+  --canvas: #2c1a12;
+  --surface: #472b1e;
+}
+
+.app-shell[data-theme='dark'][data-game='split-the-bill'] {
+  --canvas: #2b1429;
+  --surface: #462344;
+}
+
+.app-shell[data-theme='dark'][data-game='cables'] {
+  --canvas: #171d3a;
+  --surface: #28315c;
 }
 
 .app-shell[data-game] {

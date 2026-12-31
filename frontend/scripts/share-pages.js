@@ -10,10 +10,13 @@ const SITE = 'https://crypticgame.vercel.app';
 const BUILD = path.resolve(process.env.BUILD_PATH || path.join(__dirname, '..', 'build'));
 
 const PAGES = {
-  '/': ['Cryptic: a new puzzle every day', 'Five free daily puzzles: Trail, Double Up, Quilt, Sudoku and Sudoku Mini. No account needed.', 'home'],
+  '/': ['Cryptic: a new puzzle every day', 'Eight free puzzles a day, a minute or three each. No account needed.', 'home'],
   '/trail': ['Trail: today’s puzzle on Cryptic', 'Draw one line through every square, in number order. Free, with a new one every day.', 'trail'],
   '/double-up': ['Double Up: today’s puzzle on Cryptic', 'Join matching numbers until only one is left. Free, with a new one every day.', 'double-up'],
   '/quilt': ['Quilt: today’s puzzle on Cryptic', 'Cover the grid with rectangles that match their numbers. Free, with a new one every day.', 'quilt'],
+  '/chai-sort': ['Chai Sort: today’s puzzle on Cryptic', 'Pour until every glass holds just one drink. Free, with a new one every day.', 'chai-sort'],
+  '/split-the-bill': ['Split the Bill: today’s puzzle on Cryptic', 'Share the bill so two people pay exactly the same. Free, with a new one every day.', 'split-the-bill'],
+  '/cables': ['Cables: today’s puzzle on Cryptic', 'Turn the tiles until every lamp lights up. Free, with a new one every day.', 'cables'],
   '/sudoku': ['Sudoku: today’s puzzle on Cryptic', 'The full nine by nine, solved without guessing. Free, with a new one every day.', 'sudoku'],
   '/sudoku/mini': ['Sudoku Mini: today’s puzzle on Cryptic', 'Six by six, for a short break. Free, with a new one every day.', 'sudoku-mini']
 };

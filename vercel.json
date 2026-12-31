@@ -18,11 +18,11 @@
       "destination": "/index.html"
     },
     {
-      "source": "/:game(sudoku|sudoku/mini|trail|quilt|double-up)",
+      "source": "/:game(sudoku|sudoku/mini|trail|quilt|double-up|chai-sort|split-the-bill|cables)",
       "destination": "/:game.html"
     },
     {
-      "source": "/:game(sudoku|sudoku/mini|trail|quilt|double-up)/more",
+      "source": "/:game(sudoku|sudoku/mini|trail|quilt|double-up|chai-sort|split-the-bill|cables)/more",
       "destination": "/:game.html"
     }
   ],

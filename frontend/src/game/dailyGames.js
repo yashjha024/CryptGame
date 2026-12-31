@@ -1,5 +1,8 @@
+import { loadCables, poweredBy, SIZE as CABLE_SIZE, wiresAfter } from './cables';
+import { isFinished, loadChaiSort, playPours } from './chaiSort';
 import { countNumbers, loadDoubleUp, play } from './doubleUp';
 import { coveredCount, loadQuilt } from './quilt';
+import { loadBill } from './splitBill';
 import { loadSudoku } from './sudoku';
 import { loadTrail } from './trail';
 
@@ -34,6 +37,39 @@ export const DAILY_GAMES = [
     note: 'Fit the patches',
     load: loadQuilt,
     left: ({ state }) => squares(36 - coveredCount(state.pieces))
+  },
+  {
+    id: 'chai-sort',
+    saveName: 'chai-sort',
+    name: 'Chai Sort',
+    path: '/chai-sort',
+    note: 'One drink per glass',
+    load: loadChaiSort,
+    left: ({ start, state }) => {
+      const done = playPours(start, state.pours).filter(isFinished).length;
+      return `${done} of 5 sorted`;
+    }
+  },
+  {
+    id: 'split-the-bill',
+    saveName: 'split-the-bill',
+    name: 'Split the Bill',
+    path: '/split-the-bill',
+    note: 'Pay exactly the same',
+    load: loadBill,
+    left: ({ state }) => {
+      const count = state.sides.filter((side) => !side).length;
+      return count ? `${count} ${count === 1 ? 'item' : 'items'} to share` : 'Not level yet';
+    }
+  },
+  {
+    id: 'cables',
+    saveName: 'cables',
+    name: 'Cables',
+    path: '/cables',
+    note: 'Light every lamp',
+    load: loadCables,
+    left: ({ start, state }) => `${poweredBy(wiresAfter(start, state.turns)).size} of ${CABLE_SIZE ** 2} lit`
   },
   {
     id: 'classic',
