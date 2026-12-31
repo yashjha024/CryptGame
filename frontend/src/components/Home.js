@@ -8,7 +8,7 @@ import { TrailPicture } from './Trail';
 import { PLANNED } from '../game/catalog';
 import { guideFor, shiftLetter } from '../game/cipherGuides';
 import { currentStreak, formatTime, longDate, weekday } from '../game/daily';
-import { DAILY_GAMES } from '../game/dailyGames';
+import { DAILY_GAMES, morePath } from '../game/dailyGames';
 import { play } from '../game/doubleUp';
 import { generateLevel } from '../game/levels';
 import { readProgress } from '../game/progress';
@@ -59,7 +59,7 @@ const PICTURES = {
 
 function DailyCard({ info, today, onNavigate }) {
   const [game] = useState(() => info.load(today));
-  const action = game.solved ? 'See your result' : game.started ? 'Continue' : 'Play';
+  const action = game.solved ? 'Play more' : game.started ? 'Continue' : 'Play';
   return (
     <article className={`daily__game daily__game--${info.id}`}>
       <Link to={info.path} onNavigate={onNavigate} className="daily__board" tabIndex={-1} aria-hidden="true">
@@ -72,7 +72,7 @@ function DailyCard({ info, today, onNavigate }) {
           {!game.solved && (game.started ? info.left(game) : info.note)}
         </p>
         <Link
-          to={info.path}
+          to={game.solved ? morePath(info) : info.path}
           onNavigate={onNavigate}
           className={`button button--${game.solved ? 'secondary' : 'primary'}`}
           aria-label={`${action}: ${info.name}`}
@@ -91,7 +91,7 @@ function Daily({ onNavigate }) {
       <div className="daily__intro">
         <h1 id="daily-title">{weekday(today)}’s puzzles</h1>
         <div>
-          <p>{longDate(today)}. Free to play, with no account. Everyone gets the same ones, and new ones arrive at midnight.</p>
+          <p>{longDate(today)}. Free to play, with no account. Everyone gets the same ones. Finish one to unlock as many extras as you like.</p>
           <p className="daily__streak">{streakText(currentStreak(today))}</p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Link } from './Shell';
-import { currentStreak, formatTime, hintsText, longDate, resultText } from '../game/daily';
-import { DAILY_GAMES } from '../game/dailyGames';
+import { currentStreak, formatTime, hintsText, longDate, resultText, splitId } from '../game/daily';
+import { DAILY_GAMES, morePath } from '../game/dailyGames';
 
 function ShareButton({ text }) {
   const [message, setMessage] = useState('');
@@ -24,17 +24,19 @@ function ShareButton({ text }) {
   };
   return (
     <>
-      <Button onClick={share}>Share result</Button>
+      <Button variant="secondary" onClick={share}>Share result</Button>
       <p className="share-note" role="status">{message}</p>
       {message.startsWith('Your browser') && <p className="share-text">{text}</p>}
     </>
   );
 }
 
-function Result({ info, date, isToday, daily, onNavigate }) {
+function Result({ info, date, isToday, daily, onNavigate, onAnother }) {
   const { seconds, hints } = daily;
-  const { days } = currentStreak(date);
-  const next = isToday && DAILY_GAMES.find((game) => game.id !== info.id && !game.load(date).solved);
+  const { day, extra } = splitId(date);
+  const { days } = extra ? { days: 0 } : currentStreak(day);
+  const next = isToday && DAILY_GAMES.find((game) => game.id !== info.id && !game.load(day).solved);
+  const name = extra ? `${info.name} extra ${extra}` : info.name;
   return (
     <>
       <h2>Solved in {formatTime(seconds)}</h2>
@@ -43,18 +45,25 @@ function Result({ info, date, isToday, daily, onNavigate }) {
         {days === 1 && ' That starts a new streak: come back tomorrow to make it 2 days.'}
         {days > 1 && ` That’s ${days} days in a row.`}
       </p>
+      {isToday &&
+        (extra ? (
+          <Button onClick={onAnother}>Play another {info.name}</Button>
+        ) : (
+          <Link to={morePath(info)} onNavigate={onNavigate} className="button button--primary">
+            Play another {info.name}
+          </Link>
+        ))}
       <ShareButton
-        text={resultText({ name: info.name, date, seconds, hints, url: `${window.location.origin}${info.path}` })}
+        text={resultText({ name, date: day, seconds, hints, url: `${window.location.origin}${info.path}` })}
       />
       {isToday && (
         <p className="puzzle__next">
           {next ? (
             <>
-              <Link to={next.path} onNavigate={onNavigate}>Play today’s {next.name}</Link>, or come back after midnight
-              for a new {info.name}.
+              Or try something else: <Link to={next.path} onNavigate={onNavigate}>today’s {next.name}</Link>.
             </>
           ) : (
-            'You’ve finished all of today’s puzzles. New ones arrive at midnight.'
+            'You’ve finished all of today’s puzzles. New daily ones arrive at midnight.'
           )}
         </p>
       )}
@@ -74,8 +83,9 @@ export function Tools({ daily, onHint, onRestart, canRestart }) {
 }
 
 /** Page around a daily puzzle: title and clock, the board, then controls or the result. */
-export function PuzzlePage({ info, date, isToday, daily, rule, board, children, onNavigate, onPlayToday, onKeyDown }) {
+export function PuzzlePage({ info, date, isToday, daily, rule, board, children, onNavigate, onPlayToday, onAnother, onKeyDown }) {
   const { solved, seconds } = daily;
+  const { day, extra } = splitId(date);
   const resultRef = useRef(null);
   const wasSolved = useRef(solved);
 
@@ -89,7 +99,7 @@ export function PuzzlePage({ info, date, isToday, daily, rule, board, children, 
       <div className="puzzle__head">
         <h1>{info.name}</h1>
         <p className="puzzle__meta">
-          <span>{longDate(date)}</span>
+          <span>{longDate(day)}{extra > 0 && `, extra ${extra}`}</span>
           {!solved && (
             <span className="puzzle__time" role="timer" aria-label={`Time ${formatTime(seconds)}`}>
               {formatTime(seconds)}
@@ -110,10 +120,15 @@ export function PuzzlePage({ info, date, isToday, daily, rule, board, children, 
         )}
         {solved ? (
           <div className="puzzle__result" ref={resultRef} tabIndex={-1}>
-            <Result info={info} date={date} isToday={isToday} daily={daily} onNavigate={onNavigate} />
+            <Result info={info} date={date} isToday={isToday} daily={daily} onNavigate={onNavigate} onAnother={onAnother} />
           </div>
         ) : (
-          children
+          <>
+            {children}
+            {extra > 0 && isToday && (
+              <Button variant="text" onClick={onAnother}>Skip to a different one</Button>
+            )}
+          </>
         )}
       </div>
     </main>

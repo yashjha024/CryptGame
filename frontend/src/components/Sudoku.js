@@ -20,7 +20,7 @@ export default function Sudoku({ info, date, ...page }) {
   const [puzzle] = useState(() => loadSudoku(sizeId, date));
   const { givens, solution } = puzzle;
   const isSolved = (state) => state.values.every((value, cell) => value === solution[cell]);
-  const daily = useDaily({ saveName: `sudoku-${sizeId}`, date, loaded: puzzle, isSolved });
+  const daily = useDaily({ saveName: info.saveName, date, loaded: puzzle, isSolved });
   const { state, solved, commit, say } = daily;
   const { values, notes } = state;
   const [selected, setSelected] = useState(() => Math.max(0, values.indexOf(0)));

@@ -51,7 +51,7 @@ function route(from, to) {
 
 export default function Trail({ info, date, ...page }) {
   const [puzzle] = useState(() => loadTrail(date));
-  const daily = useDaily({ saveName: 'trail', date, loaded: puzzle, isSolved: isTrailSolved });
+  const daily = useDaily({ saveName: info.saveName, date, loaded: puzzle, isSolved: isTrailSolved });
   const { state, latest, solved, commit, say } = daily;
   const { numbers, walls, solution } = puzzle;
   const { path } = state;

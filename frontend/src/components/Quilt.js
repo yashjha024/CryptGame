@@ -42,7 +42,7 @@ const SHAPE_WORDS = { square: ', a square', tall: ', taller than wide', wide: ',
 
 export default function Quilt({ info, date, ...page }) {
   const [puzzle] = useState(() => loadQuilt(date));
-  const daily = useDaily({ saveName: 'quilt', date, loaded: puzzle, isSolved: isQuiltSolved });
+  const daily = useDaily({ saveName: info.saveName, date, loaded: puzzle, isSolved: isQuiltSolved });
   const { state, solved, commit, say } = daily;
   const { clues, solution } = puzzle;
   const { pieces } = state;

@@ -12,6 +12,11 @@ export const ROUTES = {
   '/lab': { screen: 'lab', title: 'Cipher Lab | Cryptic' }
 };
 
+// Extra puzzles, such as /trail/more.
+Object.entries(ROUTES).forEach(([path, route]) => {
+  if (route.screen === 'daily') ROUTES[`${path}/more`] = { ...route, more: true, title: route.title.replace(' |', ' extras |') };
+});
+
 function currentPath() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   return ROUTES[path] ? path : '/';
@@ -30,8 +35,9 @@ export default function useRoute() {
     document.title = ROUTES[path].title;
   }, [path]);
 
-  const navigate = useCallback((next) => {
-    if (next !== window.location.pathname) window.history.pushState(null, '', next);
+  const navigate = useCallback((next, { replace = false } = {}) => {
+    if (replace) window.history.replaceState(null, '', next);
+    else if (next !== window.location.pathname) window.history.pushState(null, '', next);
     setPath(next);
     window.scrollTo(0, 0);
   }, []);

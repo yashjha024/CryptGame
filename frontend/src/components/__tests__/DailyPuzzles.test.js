@@ -49,7 +49,7 @@ describe('Trail', () => {
     solution.slice(1).forEach((cell, i) => fireEvent.keyDown(grid(), { key: arrow(solution[i], cell) }));
     expect(solvedHeading()).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('cryptic-streak'))).toEqual({ last: DATE, days: 1 });
-    expect(screen.getByRole('link', { name: 'Play today’s Sudoku' })).toHaveAttribute('href', '/sudoku');
+    expect(screen.getByRole('link', { name: 'today’s Sudoku' })).toHaveAttribute('href', '/sudoku');
   });
 
   test('can be finished in one drag, which undoes as one move', () => {
@@ -179,6 +179,55 @@ describe('Double Up', () => {
     fireEvent.click(cell(pair[0]));
     fireEvent.click(cell(pair[1]));
     expect(status()).toMatch(/don’t match/);
+  });
+});
+
+describe('extra puzzles', () => {
+  const finishWithHints = () => { while (!solvedHeading()) click('Hint'); };
+  const map = () => document.getElementById('trail-map').textContent; // eslint-disable-line testing-library/no-node-access
+
+  test('open after the daily one, as many as you like, without touching the streak or daily result', () => {
+    const { unmount } = open('/trail');
+    finishWithHints();
+    const maps = [map()];
+    const streak = localStorage.getItem('cryptic-streak');
+    const daily = localStorage.getItem('cryptic-daily:trail');
+    fireEvent.click(screen.getByRole('link', { name: 'Play another Trail' }));
+    expect(window.location.pathname).toBe('/trail/more');
+    for (let extra = 1; extra <= 4; extra++) {
+      expect(screen.getByText(`1 January, extra ${extra}`)).toBeInTheDocument();
+      maps.push(map());
+      finishWithHints();
+      click('Play another Trail');
+    }
+    expect(new Set(maps).size).toBe(5);
+    expect(localStorage.getItem('cryptic-streak')).toBe(streak);
+    expect(localStorage.getItem('cryptic-daily:trail')).toBe(daily);
+
+    // An unfinished extra is still there after a reload, and can be skipped.
+    click('Hint');
+    unmount();
+    open('/trail/more');
+    expect(screen.getByText('1 January, extra 5')).toBeInTheDocument();
+    expect(screen.getByRole('application').getAttribute('aria-label')).toContain('2 of 36');
+    click('Skip to a different one');
+    expect(screen.getByText('1 January, extra 6')).toBeInTheDocument();
+  });
+
+  test('send you to the daily puzzle first', () => {
+    open('/quilt/more');
+    expect(window.location.pathname).toBe('/quilt');
+    expect(screen.getByText('1 January')).toBeInTheDocument();
+  });
+
+  test.each(['/sudoku', '/sudoku/mini', '/quilt', '/double-up'])('work for %s', (path) => {
+    open(path);
+    finishWithHints();
+    fireEvent.click(screen.getByRole('link', { name: /^Play another/ }));
+    expect(solvedHeading()).not.toBeInTheDocument();
+    finishWithHints();
+    click(/^Play another/);
+    expect(screen.getByText('1 January, extra 2')).toBeInTheDocument();
   });
 });
 

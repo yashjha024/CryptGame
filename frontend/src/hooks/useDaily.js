@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { recordFinish, writeGame } from '../game/daily';
+import { recordFinish, splitId, writeGame } from '../game/daily';
 
 /**
  * State shared by every daily puzzle: moves with undo, the clock, hints used,
@@ -36,7 +36,7 @@ export default function useDaily({ saveName, date, loaded, isSolved }) {
     setState(next);
     if (isSolved(next)) {
       setMessage('');
-      recordFinish(date);
+      if (!splitId(date).extra) recordFinish(date);
     }
   };
 

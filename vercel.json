@@ -16,6 +16,10 @@
     {
       "source": "/(sudoku|sudoku/mini|trail|quilt|double-up|cipherquest|lab)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/(sudoku|sudoku/mini|trail|quilt|double-up)/more",
+      "destination": "/index.html"
     }
   ],
   "headers": [

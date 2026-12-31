@@ -22,7 +22,7 @@ export default function DoubleUp({ info, date, ...page }) {
   const [puzzle] = useState(() => loadDoubleUp(date));
   const { start, goal } = puzzle;
   const isSolved = ({ moves }) => countNumbers(play(start, moves)) === 1;
-  const daily = useDaily({ saveName: 'double-up', date, loaded: puzzle, isSolved });
+  const daily = useDaily({ saveName: info.saveName, date, loaded: puzzle, isSolved });
   const { state, solved, commit, say } = daily;
   const { moves } = state;
   const board = play(start, moves);

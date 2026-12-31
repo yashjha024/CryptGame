@@ -3,6 +3,18 @@
 const STREAK_KEY = 'cryptic-streak';
 const saveKey = (game) => `cryptic-daily:${game}`;
 
+/*
+ * A puzzle's id is its date, or '2026-12-25#2' for the second extra puzzle that
+ * day. Extras are the same for everyone too, but don't count for the streak.
+ */
+export const extraId = (day, extra) => `${day}#${extra}`;
+export function splitId(id) {
+  const [day, extra] = id.split('#');
+  return { day, extra: Number(extra) || 0 };
+}
+// Extras are saved apart, so playing one never replaces the day's own result.
+const saveKeyFor = (game, id) => saveKey(splitId(id).extra ? `${game}-extra` : game);
+
 /** The player's own calendar date, as '2026-12-25'. */
 export function dateKey(when = new Date()) {
   const pad = (number) => String(number).padStart(2, '0');
@@ -48,13 +60,21 @@ function write(key, value) {
   }
 }
 
-/** Today's saved game, or null. Only the latest date is kept for each game. */
+/** The saved game for a puzzle, or null. Only the latest daily and extra are kept for each game. */
 export function readGame(game, date) {
-  const saved = read(saveKey(game));
+  const saved = read(saveKeyFor(game, date));
   return saved && saved.date === date ? saved : null;
 }
 
-export const writeGame = (game, date, state) => write(saveKey(game), { ...state, date });
+export const writeGame = (game, date, state) => write(saveKeyFor(game, date), { ...state, date });
+
+/** Which extra puzzle to open: the one left unfinished, or the next new one. */
+export function extraToPlay(game, day) {
+  const saved = read(saveKey(`${game}-extra`));
+  const last = typeof saved?.date === 'string' ? splitId(saved.date) : null;
+  if (!last || last.day !== day || last.extra < 1) return 1;
+  return saved.solved ? last.extra + 1 : last.extra;
+}
 
 /**
  * Today's game, picking up a saved one. `clean` returns the saved state, or

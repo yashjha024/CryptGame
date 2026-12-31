@@ -80,7 +80,7 @@ function App() {
 
       {screen === 'home' && <Home onPlay={playGame} onNavigate={navigate} />}
 
-      {screen === 'daily' && <Daily gameId={route.game} onNavigate={navigate} />}
+      {screen === 'daily' && <Daily key={path} gameId={route.game} more={route.more} onNavigate={navigate} />}
 
       {game && (
         <div hidden={screen !== 'game'}>

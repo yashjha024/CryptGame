@@ -47,7 +47,7 @@ test('solving it shows the time, counts the streak and survives a reload', () =>
   expect(screen.getByRole('heading', { name: 'Solved in 1:05' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Cryptic home' }));
   expect(screen.getByText('You’re on a 1-day streak.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'See your result: Sudoku Mini' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Play more: Sudoku Mini' })).toHaveAttribute('href', '/sudoku/mini/more');
 });
 
 test('an unfinished puzzle is kept, with its notes, hints and time', () => {

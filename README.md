@@ -2,7 +2,7 @@
 
 Cryptic (CryptGame) is a free browser game site, built with React:
 
-- **Daily puzzles**, the same for everyone, with hints, undo, a shared streak and shareable results. Puzzles are made in the browser from the date, and progress stays in `localStorage`.
+- **Daily puzzles**, the same for everyone, with hints, undo, a shared streak and shareable results. Finishing a daily puzzle unlocks unlimited extras of that game. Puzzles are made in the browser from the date, and progress stays in `localStorage`.
   - **Sudoku** (9×9) and **Sudoku Mini** (6×6)
   - **Trail**: draw one line through the numbers in order, filling every square.
   - **Quilt**: cover the grid with rectangles that match their numbers.
@@ -10,9 +10,9 @@ Cryptic (CryptGame) is a free browser game site, built with React:
 - **CipherQuest Game Mode**: a 15-level interactive cipher challenge.
 - **Cipher Utility Mode**: a tool for encrypting and decrypting text with supported classical ciphers.
 
-Live on Vercel: [https://crypticgame.vercel.app](https://crypticgame.vercel.app)
+Main site, on Vercel: [https://crypticgame.vercel.app](https://crypticgame.vercel.app)
 
-An earlier version is on Netlify: [https://cryptgame1.netlify.app](https://cryptgame1.netlify.app)
+Backup copy, on Netlify: [https://cryptgame1.netlify.app](https://cryptgame1.netlify.app)
 
 ## Features
 
@@ -43,8 +43,8 @@ Supported ciphers:
 
 - **Frontend**: React, Create React App, Tailwind CSS, Framer Motion
 - **Local Backend**: Node.js, Express
-- **Production API**: Netlify Functions
-- **Deployment**: Netlify
+- **Production API**: Vercel Functions (and Netlify Functions on the backup copy)
+- **Deployment**: Vercel (main) and Netlify (backup), both from GitHub `main`
 
 ## Deployment Architecture
 
@@ -142,11 +142,8 @@ npm run build
 
 One Vercel project (`cryptgame`) serves the site and the API. `vercel.json` sets the build,
 the security headers, and the rewrites from `/encrypt` and `/decrypt` to the functions in `api/`.
-Those share `backend/lib/webHandler.js` with the Netlify Function. Deploy from the repository root:
-
-```bash
-vercel deploy --prod
-```
+Those share `backend/lib/webHandler.js` with the Netlify Function. The project is connected to this repository: every push to `main` updates the
+live site, and other branches get preview links.
 
 On Vercel the 120 requests per minute limit is counted per function instance, so it is best effort.
 A site-wide limit needs a Vercel Firewall rule.
@@ -378,7 +375,7 @@ Progress is stored in browser `localStorage`. Clearing browser data or using a d
 The current deployment was verified with:
 
 - Local root production build: `npm run build`
-- Live site status check: `https://cryptgame1.netlify.app`
+- Live site status check: `https://crypticgame.vercel.app`
 - Live Caesar encryption test: `HELLO` with key `3` returns `KHOOR`
 - Live Row/Column Transposition endpoint test
 
