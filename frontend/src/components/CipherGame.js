@@ -78,7 +78,7 @@ const POLYBIUS_ROWS = ['ABCDE', 'FGHIK', 'LMNOP', 'QRSTU', 'VWXYZ'];
 function LetterPairs({ to }) {
   return (
     <>
-      <p className="aid-note">Original letters are on top. Code letters are below, in blue.</p>
+      <p className="aid-note">Original letters are on top. Code letters are below, in colour.</p>
       <div className="pairs" aria-hidden="true">
         {ALPHABET.split('').map((letter, index) => (
           <div key={letter}>

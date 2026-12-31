@@ -1,37 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Certificate from './Certificate';
 import Emblem from './Emblems';
 import { Button, Link } from './Shell';
-import { currentStreak, formatTime, hintsText, longDate, resultText, splitId } from '../game/daily';
+import { currentStreak, formatTime, hintsText, longDate, splitId } from '../game/daily';
 import { DAILY_GAMES, morePath, stateOf } from '../game/dailyGames';
 import { setMotion, useMotion } from '../hooks/motion';
-
-function ShareButton({ text }) {
-  const [message, setMessage] = useState('');
-  const share = async () => {
-    // Phones have a share sheet people know; elsewhere copying is quicker.
-    if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
-      try {
-        await navigator.share({ text });
-        return;
-      } catch (e) {
-        if (e.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setMessage('Copied. Paste it anywhere.');
-    } catch (e) {
-      setMessage('Your browser blocked copying. Select the text below instead.');
-    }
-  };
-  return (
-    <>
-      <Button variant="secondary" onClick={share}>Share result</Button>
-      <p className="share-note" role="status">{message}</p>
-      {message.startsWith('Your browser') && <p className="share-text">{text}</p>}
-    </>
-  );
-}
 
 /** Today's five games, to see what's left and jump to another. */
 function TodaysGames({ info, day, onNavigate }) {
@@ -64,7 +37,8 @@ function Result({ info, date, isToday, daily, onNavigate, onAnother }) {
   const { seconds, hints } = daily;
   const { day, extra } = splitId(date);
   const { days } = extra ? { days: 0 } : currentStreak(day);
-  const name = extra ? `${info.name} extra ${extra}` : info.name;
+  const [sharing, setSharing] = useState(false);
+  const closeShare = useCallback(() => setSharing(false), []);
   return (
     <>
       <h2>Solved in {formatTime(seconds)}</h2>
@@ -81,9 +55,8 @@ function Result({ info, date, isToday, daily, onNavigate, onAnother }) {
             Play another {info.name}
           </Link>
         ))}
-      <ShareButton
-        text={resultText({ name, date: day, seconds, hints, url: `${window.location.origin}${info.path}` })}
-      />
+      <Button variant="secondary" onClick={() => setSharing(true)}>Share result</Button>
+      <Certificate open={sharing} onClose={closeShare} info={info} date={date} seconds={seconds} hints={hints} />
       {isToday && <TodaysGames info={info} day={day} onNavigate={onNavigate} />}
     </>
   );

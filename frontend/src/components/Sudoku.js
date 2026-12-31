@@ -173,6 +173,7 @@ export default function Sudoku({ info, date, ...page }) {
             <button
               key={value}
               type="button"
+              data-digit={value}
               className={`pad__key ${done ? 'is-done' : ''} ${noting ? 'is-noting' : ''}`}
               aria-label={done ? `${value}, all placed` : String(value)}
               onClick={() => enter(value)}

@@ -1,0 +1,161 @@
+/* The certificate a player shares, and the ways to send it. */
+
+.dialog.dialog--certificate {
+  width: min(520px, 100%);
+  padding: 24px;
+}
+
+.certificate {
+  background: color-mix(in srgb, var(--game) 14%, var(--surface));
+  border-radius: 8px;
+  aspect-ratio: 1;
+  max-width: min(100%, 100vh - 420px);
+  min-width: 250px;
+  margin: 16px auto 0;
+  position: relative;
+}
+
+.dialog .certificate p {
+  margin: 0;
+  padding: 30px;
+}
+
+.certificate img {
+  border-radius: 8px;
+  box-shadow: 0 14px 30px -14px #0009;
+  width: 100%;
+  height: auto;
+  display: block;
+  animation: swing-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transform-origin: 50% -30%;
+}
+
+@keyframes swing-in {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) translateY(-34px);
+  }
+
+  55% {
+    opacity: 1;
+    transform: rotate(2.4deg);
+  }
+}
+
+.certificate__stamp {
+  height: auto;
+  position: absolute;
+  translate: -50% -50%;
+  animation: stamp 0.34s 0.62s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.6) rotate(24deg);
+  }
+}
+
+/* Only here to be copied into the picture. */
+.certificate__art {
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+/* Always the light colours, even in the dark theme. */
+.app-shell .dialog .certificate__art .emblem {
+  --game: var(--certificate);
+  --game-ink: #fff;
+  --text: #1b1733;
+}
+
+.app-shell .dialog .certificate__art .emblem__paper {
+  fill: #fff;
+}
+
+.confetti {
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+.confetti span {
+  border-radius: 1px;
+  width: 8px;
+  height: 13px;
+  left: var(--x);
+  opacity: 0;
+  position: absolute;
+  top: -16px;
+  animation: flutter 1.7s calc(0.9s + var(--wait)) cubic-bezier(0.25, 0.5, 0.6, 1);
+}
+
+@keyframes flutter {
+  from {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 480px) rotate(var(--turn));
+  }
+}
+
+.certificate__name {
+  margin-top: 18px;
+}
+
+.certificate__name .field-hint {
+  margin-top: 6px;
+}
+
+.certificate__ways {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  display: flex;
+}
+
+.dialog .certificate__ways .button {
+  flex: 1 1 0;
+  min-width: fit-content;
+  margin: 0;
+  padding: 0 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dialog .certificate__ways .button--primary {
+  color: var(--game-ink);
+}
+
+.dialog .certificate__ways .button:disabled {
+  color: var(--muted);
+}
+
+.dialog .certificate__message:empty {
+  display: none;
+}
+
+.dialog--certificate > .button--text {
+  margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+  .dialog.dialog--certificate {
+    padding: 18px;
+  }
+
+  .dialog--certificate h2 {
+    font-size: 22px;
+  }
+}

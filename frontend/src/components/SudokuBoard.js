@@ -65,6 +65,7 @@ const SudokuBoard = forwardRef(function SudokuBoard(
                 className={classes.filter(Boolean).join(' ')}
                 data-edge={edges(size, cell)}
                 data-cell={cell}
+                data-digit={value || undefined}
                 tabIndex={cell === (selected ?? 0) ? 0 : -1}
                 aria-selected={cell === selected}
                 aria-readonly={Boolean(givens[cell]) || solved}

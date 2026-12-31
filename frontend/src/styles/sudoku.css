@@ -1,9 +1,82 @@
 /*
  * Sudoku: the board and number keys.
  * The page around it is in puzzles.css.
- * Printed numbers are ink. Yours are in the game's colour, and so is the whole
- * board once it is solved.
+ * Printed numbers are ink. Yours are in that number's colour, and so is the
+ * whole board once it is solved.
  */
+
+/* Every number has its own colour, on its key and wherever the player puts it. */
+[data-digit='1'] {
+  --digit: #cc1f63;
+}
+
+[data-digit='2'] {
+  --digit: #b84a00;
+}
+
+[data-digit='3'] {
+  --digit: #8a6200;
+}
+
+[data-digit='4'] {
+  --digit: #2f7a10;
+}
+
+[data-digit='5'] {
+  --digit: #00776a;
+}
+
+[data-digit='6'] {
+  --digit: #0a69c4;
+}
+
+[data-digit='7'] {
+  --digit: #4a50d4;
+}
+
+[data-digit='8'] {
+  --digit: #8b33c4;
+}
+
+[data-digit='9'] {
+  --digit: #5c5a70;
+}
+
+.app-shell[data-theme='dark'] [data-digit='1'] {
+  --digit: #ff93bb;
+}
+
+.app-shell[data-theme='dark'] [data-digit='2'] {
+  --digit: #ffad70;
+}
+
+.app-shell[data-theme='dark'] [data-digit='3'] {
+  --digit: #f2cb50;
+}
+
+.app-shell[data-theme='dark'] [data-digit='4'] {
+  --digit: #93de70;
+}
+
+.app-shell[data-theme='dark'] [data-digit='5'] {
+  --digit: #63dac8;
+}
+
+.app-shell[data-theme='dark'] [data-digit='6'] {
+  --digit: #84c1ff;
+}
+
+.app-shell[data-theme='dark'] [data-digit='7'] {
+  --digit: #b0b5ff;
+}
+
+.app-shell[data-theme='dark'] [data-digit='8'] {
+  --digit: #d9a6ff;
+}
+
+.app-shell[data-theme='dark'] [data-digit='9'] {
+  --digit: #cfd2dd;
+}
 
 .board {
   aspect-ratio: 1;
@@ -68,7 +141,7 @@
 }
 
 .board .cell.is-entry {
-  color: var(--game-text);
+  color: var(--digit);
   font-variation-settings: 'wdth' 82, 'wght' 500;
 }
 
@@ -103,7 +176,7 @@
 }
 
 .board .cell.is-solved {
-  color: var(--violet);
+  color: var(--digit);
   cursor: default;
   font-variation-settings: 'wdth' 120, 'wght' 800;
 }
@@ -138,10 +211,10 @@
 }
 
 .pad__key {
-  background: var(--brass);
+  background: var(--digit);
   border: 0;
   border-radius: 6px;
-  color: var(--brass-ink);
+  color: var(--game-ink);
   min-width: 0;
   height: 60px;
   padding: 0;
@@ -151,7 +224,7 @@
 }
 
 .pad__key:hover {
-  background: var(--brass-light);
+  background: color-mix(in srgb, var(--digit) 88%, var(--text));
 }
 
 .pad__key:active {

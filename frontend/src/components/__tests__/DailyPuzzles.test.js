@@ -2,7 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../../App';
-import { dailyTrail } from '../../game/trail';
+import { canStep, dailyTrail } from '../../game/trail';
 import { cellsOf, dailyQuilt } from '../../game/quilt';
 import { dailyDoubleUp, finish, isStuck, join, movesOn } from '../../game/doubleUp';
 
@@ -62,27 +62,43 @@ describe('Trail', () => {
     expect(solvedHeading()).toBeInTheDocument();
   });
 
-  test('a drag never rubs out past a number it has reached, but a tap, a new drag or Undo does', () => {
-    open('/trail');
-    const filled = () => Number(grid().getAttribute('aria-label').match(/(\d+) of 36/)[1]);
-    // A number whose next square is a plain one.
-    const name = numbers.findIndex((cell, i) => i > 0 && !numbers.includes(solution[solution.indexOf(cell) + 1])) + 1;
-    const second = solution.indexOf(numbers[name - 1]);
-    const out = solution.slice(0, second + 1);
-    const overshoot = [...out, solution[second + 1]];
-    // Out past it, then all the way back to 1 without lifting.
-    dragOver(grid(), [...overshoot, ...[...out].reverse()], 6);
-    expect(filled()).toBe(second + 1);
-    expect(status()).toContain(`${name} is locked in`);
+  const filled = () => Number(grid().getAttribute('aria-label').match(/(\d+) of 36/)[1]);
 
-    dragOver(grid(), [solution[0]], 6);
+  test('a drag can go all the way back, through every number', () => {
+    open('/trail');
+    const third = solution.indexOf(numbers[2]);
+    const out = solution.slice(0, third + 1);
+    dragOver(grid(), [...out, ...[...out].reverse()], 6);
     expect(filled()).toBe(1);
-    click('Undo');
-    expect(filled()).toBe(second + 1);
-    dragOver(grid(), [solution[second - 1], solution[second - 2]].filter((cell) => cell !== undefined), 6);
-    expect(filled()).toBeLessThan(second + 1);
+    dragOver(grid(), out, 6);
+    expect(filled()).toBe(third + 1);
+  });
+
+  test('the end can be reached early, which says what is left and is not a win', () => {
+    // A puzzle line that runs through every number but skips squares.
+    const puzzle = dailyTrail(DATE);
+    const end = numbers[numbers.length - 1];
+    const walk = (path) => {
+      if (path[path.length - 1] === end) return path.length < 36 ? path : null;
+      for (const cell of [-6, 6, -1, 1].map((step) => path[path.length - 1] + step)) {
+        if (cell < 0 || cell > 35 || !canStep(puzzle, path, cell)) continue;
+        const found = walk([...path, cell]);
+        if (found) return found;
+      }
+      return null;
+    };
+    const short = walk([numbers[0]]);
+    open('/trail');
+    short.slice(1).forEach((cell, i) => fireEvent.keyDown(grid(), { key: arrow(short[i], cell) }));
+    const left = 36 - short.length;
+    expect(status()).toBe(`You’ve reached 8, but ${left === 1 ? '1 square is' : `${left} squares are`} still empty. Go back and fill ${left === 1 ? 'it' : 'them'}.`);
+    expect(solvedHeading()).not.toBeInTheDocument();
+    expect(localStorage.getItem('cryptic-streak')).toBeNull();
+
+    // The line stops there, and can go back.
     fireEvent.keyDown(grid(), { key: 'Backspace' });
-    expect(filled()).toBeLessThan(second);
+    expect(filled()).toBe(short.length - 1);
+    expect(status()).toBe('');
   });
 
   test('explains a number taken out of order, and an early finish', () => {

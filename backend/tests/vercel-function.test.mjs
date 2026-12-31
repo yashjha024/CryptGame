@@ -46,7 +46,8 @@ test('vercel.json routes the public paths to the functions and game addresses to
   assert.deepEqual(rewrites, [
     { source: '/encrypt', destination: '/api/encrypt' },
     { source: '/decrypt', destination: '/api/decrypt' },
-    { source: '/(sudoku|sudoku/mini|trail|quilt|double-up|cipherquest|lab)', destination: '/index.html' },
-    { source: '/(sudoku|sudoku/mini|trail|quilt|double-up)/more', destination: '/index.html' },
+    { source: '/(cipherquest|lab)', destination: '/index.html' },
+    { source: '/:game(sudoku|sudoku/mini|trail|quilt|double-up)', destination: '/:game.html' },
+    { source: '/:game(sudoku|sudoku/mini|trail|quilt|double-up)/more', destination: '/:game.html' },
   ]);
 });

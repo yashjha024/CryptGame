@@ -122,13 +122,15 @@ export function dailyTrail(date) {
   return puzzle;
 }
 
-/** Whether the line can move on to a square: next to it, empty, and in number order. */
+/**
+ * Whether the line can move on to a square: next to it, empty, and in number
+ * order. It may reach the last number early, but goes no further from there.
+ */
 export function canStep({ numbers, walls }, path, cell) {
-  if (path.includes(cell) || !canCross(walls, path[path.length - 1], cell)) return false;
+  const head = path[path.length - 1];
+  if (head === numbers[numbers.length - 1] || path.includes(cell) || !canCross(walls, head, cell)) return false;
   const number = numbers.indexOf(cell);
-  if (number === -1) return true;
-  if (number !== path.filter((other) => numbers.includes(other)).length) return false;
-  return number < numbers.length - 1 || path.length === CELLS - 1;
+  return number === -1 || number === path.filter((other) => numbers.includes(other)).length;
 }
 
 export const isTrailSolved = ({ path }) => path.length === CELLS;

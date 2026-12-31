@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useRef } from 'react';
+import React, { forwardRef, useEffect, useId, useRef } from 'react';
 import Icon from './Icon';
 import { setMotion, useMotion } from '../hooks/motion';
 
@@ -100,16 +100,16 @@ export function SiteHeader({ screen, theme, onToggleTheme, onNavigate, onAbout }
   );
 }
 
-export function AboutDialog({ open, onClose }) {
-  const motion = useMotion();
-  const closeRef = useRef(null);
+/** A dialog that keeps the keyboard inside and hands it back on close. Focus starts on `[data-first]`. */
+export function Dialog({ open, onClose, title, className = '', children }) {
   const dialogRef = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     if (!open) return undefined;
     // Remember what opened the dialog so focus can return there on close.
     const opener = document.activeElement;
-    closeRef.current?.focus();
+    dialogRef.current?.querySelector('[data-first]')?.focus();
     const onKey = (event) => {
       if (event.key === 'Escape') onClose();
     };
@@ -123,7 +123,7 @@ export function AboutDialog({ open, onClose }) {
   // Keep Tab / Shift+Tab inside the modal (it is aria-modal).
   const trapFocus = (event) => {
     if (event.key !== 'Tab' || !dialogRef.current) return;
-    const focusable = [...dialogRef.current.querySelectorAll('a[href], button:not([disabled])')];
+    const focusable = [...dialogRef.current.querySelectorAll('a[href], input, button:not([disabled])')];
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -142,33 +142,42 @@ export function AboutDialog({ open, onClose }) {
     <div className="dialog-backdrop" onClick={onClose}>
       <div
         ref={dialogRef}
-        className="dialog"
+        className={`dialog ${className}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="about-title"
+        aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
         onKeyDown={trapFocus}
       >
-        <h2 id="about-title">About Cryptic</h2>
-        <p>Cryptic is a home for free puzzle games you play in your browser, with new puzzles every day.</p>
-        <p>Your games and your streak are saved in this browser only. More daily puzzles are planned.</p>
-        <p>
-          Made by{' '}
-          <a href="https://www.linkedin.com/in/yashjha024/" target="_blank" rel="noopener noreferrer">
-            Yash Jha
-          </a>
-          .
-        </p>
-        <p>
-          Animations are {motion === 'on' ? 'on' : 'off'}.{' '}
-          <button type="button" className="button button--text" onClick={() => setMotion(motion !== 'on')}>
-            Turn animations {motion === 'on' ? 'off' : 'on'}
-          </button>
-        </p>
-        <Button variant="secondary" onClick={onClose} ref={closeRef}>
-          Close
-        </Button>
+        <h2 id={titleId}>{title}</h2>
+        {children}
       </div>
     </div>
+  );
+}
+
+export function AboutDialog({ open, onClose }) {
+  const motion = useMotion();
+  return (
+    <Dialog open={open} onClose={onClose} title="About Cryptic">
+      <p>Cryptic is a home for free puzzle games you play in your browser, with new puzzles every day.</p>
+      <p>Your games and your streak are saved in this browser only. More daily puzzles are planned.</p>
+      <p>
+        Made by{' '}
+        <a href="https://www.linkedin.com/in/yashjha024/" target="_blank" rel="noopener noreferrer">
+          Yash Jha
+        </a>
+        .
+      </p>
+      <p>
+        Animations are {motion === 'on' ? 'on' : 'off'}.{' '}
+        <button type="button" className="button button--text" onClick={() => setMotion(motion !== 'on')}>
+          Turn animations {motion === 'on' ? 'off' : 'on'}
+        </button>
+      </p>
+      <Button variant="secondary" onClick={onClose} data-first>
+        Close
+      </Button>
+    </Dialog>
   );
 }

@@ -8,8 +8,8 @@ export const ROUTES = {
   '/trail': { screen: 'daily', game: 'trail', title: 'Trail | Cryptic' },
   '/quilt': { screen: 'daily', game: 'quilt', title: 'Quilt | Cryptic' },
   '/double-up': { screen: 'daily', game: 'double-up', title: 'Double Up | Cryptic' },
-  '/cipherquest': { screen: 'game', title: 'CipherQuest | Cryptic' },
-  '/lab': { screen: 'lab', title: 'Cipher Lab | Cryptic' }
+  '/cipherquest': { screen: 'game', game: 'cipherquest', title: 'CipherQuest | Cryptic' },
+  '/lab': { screen: 'lab', game: 'lab', title: 'Cipher Lab | Cryptic' }
 };
 
 // Extra puzzles, such as /trail/more.

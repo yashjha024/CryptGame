@@ -7,7 +7,7 @@
  *
  * Brass: things you press or turn to play. Carbon blue: the key.
  * Violet: solved. The dark theme is the carbon side of the paper.
- * Each daily game has a colour of its own on top of these.
+ * Each game, and Cipher Lab, has a colour of its own on top of these.
  */
 
 :root {
@@ -155,31 +155,55 @@ html[data-theme='dark'] body {
   --game-text: #87e3a5;
 }
 
+.app-shell[data-game='cipherquest'] {
+  --game: #6a3fd0;
+  --game-ink: #fff;
+  --game-text: #5a32bd;
+}
+
+.app-shell[data-game='lab'] {
+  --game: #c93f26;
+  --game-ink: #fff;
+  --game-text: #ab3317;
+}
+
+.app-shell[data-theme='dark'][data-game='cipherquest'] {
+  --game: #c3aefa;
+  --game-ink: #1f1640;
+  --game-text: #d0c0ff;
+}
+
+.app-shell[data-theme='dark'][data-game='lab'] {
+  --game: #ff9c82;
+  --game-ink: #32130b;
+  --game-text: #ffb19c;
+}
+
 /* On its own page a game tints everything, and its colour does brass's and
    violet's jobs. */
 .app-shell[data-game='trail'] {
   --surface: #fff;
-  --canvas: #fbe9f0;
+  --canvas: #fce1ec;
 }
 
 .app-shell[data-game='double-up'] {
   --surface: #fff;
-  --canvas: #fff1dc;
+  --canvas: #ffe8c4;
 }
 
 .app-shell[data-game='quilt'] {
   --surface: #fff;
-  --canvas: #e4f3f0;
+  --canvas: #d3efeb;
 }
 
 .app-shell[data-game='classic'] {
   --surface: #fff;
-  --canvas: #e5eefc;
+  --canvas: #dbe7ff;
 }
 
 .app-shell[data-game='mini'] {
   --surface: #fff;
-  --canvas: #e3f4e8;
+  --canvas: #d6f1de;
 }
 
 .app-shell[data-theme='dark'][data-game='trail'] {
@@ -204,7 +228,27 @@ html[data-theme='dark'] body {
 
 .app-shell[data-theme='dark'][data-game='mini'] {
   --canvas: #112e27;
-  --surface: #1c473b;
+  --surface: #163b31;
+}
+
+.app-shell[data-game='cipherquest'] {
+  --surface: #fff;
+  --canvas: #ece5fd;
+}
+
+.app-shell[data-game='lab'] {
+  --surface: #fff;
+  --canvas: #fde4dc;
+}
+
+.app-shell[data-theme='dark'][data-game='cipherquest'] {
+  --canvas: #1f1a3d;
+  --surface: #322a5e;
+}
+
+.app-shell[data-theme='dark'][data-game='lab'] {
+  --canvas: #331a16;
+  --surface: #4e2a23;
 }
 
 .app-shell[data-game] {
@@ -215,8 +259,18 @@ html[data-theme='dark'] body {
   --brass-light: color-mix(in srgb, var(--game) 88%, var(--text));
   --brass-ink: var(--game-ink);
   --violet: var(--game-text);
+  --carbon: var(--game-text);
+  --carbon-ink: var(--canvas);
   --game-glow: color-mix(in srgb, var(--game) 45%, transparent);
   transition: background-color 0.3s;
+}
+
+/* The cipher disk is brass everywhere, and so is the level being played. */
+.app-shell .disk,
+.app-shell[data-game='cipherquest'] .stop.is-next {
+  --brass: var(--logo-brass);
+  --brass-light: #dcb562;
+  --brass-ink: #1b1733;
 }
 
 button,
@@ -884,6 +938,8 @@ button:disabled {
   background: var(--surface);
   border-radius: 6px;
   width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
   padding: 30px;
 }
 

@@ -130,16 +130,6 @@ test('at midnight the puzzle in progress stays until the player moves on', () =>
   expect(within(board()).getAllByRole('gridcell').map((c) => Number(c.textContent))).toEqual(dailyPuzzle('mini', '2027-01-02').givens);
 });
 
-test('sharing copies the result without the answer', async () => {
-  const writeText = jest.fn(async () => {});
-  Object.assign(navigator, { clipboard: { writeText } });
-  render(<App />);
-  solve();
-  await act(async () => click('Share result'));
-  expect(writeText).toHaveBeenCalledWith('Cryptic Sudoku Mini, 1 January\nSolved in 0:00 with no hints\nhttp://localhost/sudoku/mini');
-  expect(screen.getByRole('status')).toHaveTextContent('Copied');
-});
-
 test.each(['{oops', '{"date":"2027-01-01","values":[1,2]}', '{"date":"2027-01-01","values":"x","notes":7}'])(
   'bad saved data starts a fresh puzzle: %s',
   (bad) => {

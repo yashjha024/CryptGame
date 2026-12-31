@@ -76,6 +76,12 @@ function TrailPicture({ numbers, walls, path, solved, glideRef }) {
           />
         );
       })}
+      {path.length < SIZE * SIZE && path[path.length - 1] === numbers[numbers.length - 1] &&
+        Array.from({ length: SIZE * SIZE }, (_, cell) => cell)
+          .filter((cell) => !path.includes(cell))
+          .map((cell) => (
+            <rect key={cell} className="trail__empty" x={columnOf(cell) + 0.06} y={rowOf(cell) + 0.06} width="0.88" height="0.88" rx="0.12" />
+          ))}
       {Array.from({ length: SIZE - 1 }, (_, i) => (
         <path key={i} className="trail__grid" d={`M${i + 1} 0V${SIZE}M0 ${i + 1}H${SIZE}`} />
       ))}
@@ -88,7 +94,7 @@ function TrailPicture({ numbers, walls, path, solved, glideRef }) {
       })}
       {numbers.map((cell, i) => (
         <g key={cell} transform={`translate(${columnOf(cell) + 0.5} ${rowOf(cell) + 0.5})`}>
-          <g className={`trail__stop ${i < reached ? 'is-locked' : ''}`}>
+          <g className={`trail__stop ${i < reached ? 'is-reached' : ''}`}>
             <circle r="0.31" />
             <text y="0.125">{i + 1}</text>
           </g>
@@ -126,18 +132,14 @@ export default function Trail({ info, date, ...page }) {
     if (!puzzle.solved && usesKeyboard()) boardRef.current?.focus({ preventScroll: true });
   }, [puzzle]);
 
-  /** Where the last number reached sits along the line. A drag never rubs out past it. */
-  const lockedAt = (current) => current.reduce((at, cell, i) => (numbers.includes(cell) ? i : at), 0);
+  const countReached = (current) => current.filter((cell) => numbers.includes(cell)).length;
 
   /** Moves the line to a square: back along itself, or onwards. True if it moved. */
-  const moveTo = (cell, { dragging = false, ...options } = {}) => {
+  const moveTo = (cell, options) => {
     const current = latest.current.path;
-    const found = current.indexOf(cell);
-    if (found !== -1) {
-      const lock = dragging ? lockedAt(current) : 0;
-      const at = Math.max(found, lock);
-      if (found < lock && lock > 0) say(`${numbers.indexOf(current[lock]) + 1} is locked in. To go back further, lift and tap an earlier square.`);
-      if (at === current.length - 1) return false;
+    const at = current.indexOf(cell);
+    if (at === current.length - 1) return false;
+    if (at !== -1) {
       commit({ path: current.slice(0, at + 1) }, options);
       return true;
     }
@@ -147,10 +149,8 @@ export default function Trail({ info, date, ...page }) {
       next = [...next, step];
     }
     if (next === current) return false;
-    if (lockedAt(next) > lockedAt(current)) {
-      buzz();
-      say('');
-    }
+    if (countReached(next) > countReached(current)) buzz();
+    say('');
     commit({ path: next }, options);
     return true;
   };
@@ -158,9 +158,8 @@ export default function Trail({ info, date, ...page }) {
   const refuse = (cell) => {
     nudge(boardRef.current);
     const number = numbers.indexOf(cell);
-    const reached = path.filter((other) => numbers.includes(other)).length;
+    const reached = countReached(path);
     if (number > reached) say(`Go through ${reached + 1} before ${number + 1}.`);
-    else if (number === last - 1) say(`${last} is the end. Fill every other square first.`);
     else say('The line can’t go that way.');
   };
 
@@ -185,7 +184,7 @@ export default function Trail({ info, date, ...page }) {
     const cell = row * SIZE + column;
     const inside = row >= 0 && column >= 0 && row < SIZE && column < SIZE;
     if (inside && canStep(puzzle, current, cell)) glideRef.current.to([...current, cell], current.length - 1 + far);
-    else if (inside && cell === current[current.length - 2] && lockedAt(current) < current.length - 1) {
+    else if (inside && cell === current[current.length - 2]) {
       glideRef.current.to(current, current.length - 1 - far);
     } else glideRef.current.to(current);
   };
@@ -208,7 +207,7 @@ export default function Trail({ info, date, ...page }) {
     const spot = spotAt(event, drag.current.box);
     const cell = cellAt(spot);
     if (cell !== null && cell !== drag.current.cell) {
-      const moved = moveTo(cell, { dragging: true, sameMove: drag.current.moved });
+      const moved = moveTo(cell, { sameMove: drag.current.moved });
       drag.current = { ...drag.current, moved: drag.current.moved || moved, cell };
     }
     lean(spot);
@@ -257,6 +256,12 @@ export default function Trail({ info, date, ...page }) {
   };
 
   const head = path[path.length - 1];
+  // At the last number with squares still empty: say so, and show which.
+  const left = SIZE * SIZE - path.length;
+  const early =
+    head === numbers[last - 1] && left > 0
+      ? `You’ve reached ${last}, but ${left === 1 ? '1 square is' : `${left} squares are`} still empty. Go back and fill ${left === 1 ? 'it' : 'them'}.`
+      : '';
   const place = (cell) => `row ${rowOf(cell) + 1}, column ${columnOf(cell) + 1}`;
   const wallText = [...walls].map((key) => key.split('-').map((cell) => place(Number(cell))).join(' and ')).join('; ');
 
@@ -290,14 +295,14 @@ export default function Trail({ info, date, ...page }) {
         </>
       }
     >
-      <p className="puzzle__how">Drag from the end of the line, tap a square, or use the arrow keys. Go back over the line to rub it out. Each number you reach locks in; tap an earlier square to go back past it.</p>
+      <p className="puzzle__how">Drag from the end of the line, tap a square, or use the arrow keys. Go back over the line to rub it out.</p>
       <Tools
         daily={daily}
         onHint={hint}
         canRestart={path.length > 1}
         onRestart={() => { say(''); commit({ path: path.slice(0, 1) }); }}
       />
-      <p className="puzzle__message" role="status">{daily.message}</p>
+      <p className="puzzle__message" role="status">{early || daily.message}</p>
     </PuzzlePage>
   );
 }
