@@ -10,8 +10,8 @@ const WAYS = { ArrowUp: [-1, 0, 'up'], ArrowDown: [1, 0, 'down'], ArrowLeft: [0,
 const wayTo = (from, to) =>
   Object.values(WAYS).find(([row, column]) => rowOf(from) + row === rowOf(to) && columnOf(from) + column === columnOf(to))[2];
 
-/** The grid, walls, line and numbers. Also drawn small on the homepage. */
-export function TrailPicture({ numbers, walls, path, solved }) {
+/** The grid, walls, line and numbers. */
+function TrailPicture({ numbers, walls, path, solved }) {
   const head = path[path.length - 1];
   return (
     <svg className={`trail ${solved ? 'is-solved' : ''}`} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">

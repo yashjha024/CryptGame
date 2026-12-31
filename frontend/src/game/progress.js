@@ -11,7 +11,6 @@ export function readProgress() {
   const highest = Number(saved?.highestLevel);
   const highestLevel = Number.isInteger(highest) && highest > 0 ? highest : 1;
   return {
-    cleared: new Set(Object.keys(saved?.scores || {}).map(Number)),
     unlocked: Math.min(highestLevel, TOTAL_LEVELS),
     finished: highestLevel > TOTAL_LEVELS
   };

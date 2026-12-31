@@ -46,8 +46,9 @@ function computeScore({ level, guessesLeft, guessesAllowed, hintsUsed, elapsedSe
 
 function loadProgress() {
   try {
-    const saved = localStorage.getItem('cipherGameProgress');
-    if (saved) return JSON.parse(saved);
+    const saved = JSON.parse(localStorage.getItem('cipherGameProgress'));
+    // Anything without a real level number is damaged, so start afresh.
+    if (Number.isInteger(saved?.highestLevel)) return saved;
   } catch (e) {
     console.error('Failed to load progress:', e);
   }

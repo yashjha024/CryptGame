@@ -298,11 +298,6 @@
   border-radius: 50%;
 }
 
-.daily__board [data-shape] {
-  border-width: 1.5px;
-  font-size: calc(var(--unit) * 0.5);
-}
-
 .quilt__cursor {
   border: 2px dashed var(--brass);
   border-radius: 3px;

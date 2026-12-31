@@ -15,8 +15,8 @@ function between(a, b) {
   return { row, column, height: Math.abs(rowOf(a) - rowOf(b)) + 1, width: Math.abs(columnOf(a) - columnOf(b)) + 1 };
 }
 
-/** Grid, cloth pieces and clues. Also drawn small on the homepage. */
-export function QuiltPicture({ clues, pieces, solved, draft, cursor }) {
+/** Grid, cloth pieces and clues. */
+function QuiltPicture({ clues, pieces, solved, draft, cursor }) {
   return (
     <span className={`quilt ${solved ? 'is-solved' : ''}`} aria-hidden="true">
       {pieces.map((piece) => {

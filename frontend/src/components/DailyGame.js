@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Link } from './Shell';
 import { currentStreak, formatTime, hintsText, longDate, resultText, splitId } from '../game/daily';
-import { DAILY_GAMES, morePath } from '../game/dailyGames';
+import { morePath, nextToPlay } from '../game/dailyGames';
 
 function ShareButton({ text }) {
   const [message, setMessage] = useState('');
@@ -35,7 +35,7 @@ function Result({ info, date, isToday, daily, onNavigate, onAnother }) {
   const { seconds, hints } = daily;
   const { day, extra } = splitId(date);
   const { days } = extra ? { days: 0 } : currentStreak(day);
-  const next = isToday && DAILY_GAMES.find((game) => game.id !== info.id && !game.load(day).solved);
+  const next = isToday && nextToPlay(day, info.id)?.info;
   const name = extra ? `${info.name} extra ${extra}` : info.name;
   return (
     <>

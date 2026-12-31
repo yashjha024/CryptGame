@@ -1,5 +1,5 @@
 /*
- * Sudoku: the board (also drawn small on the homepage) and number keys.
+ * Sudoku: the board and number keys.
  * The page around it is in puzzles.css.
  * Printed numbers are ink. Yours are copying pencil, and the whole board turns
  * violet once it is solved.
@@ -17,14 +17,9 @@
   display: grid;
 }
 
-.board__row,
-.board--preview {
+.board__row {
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   display: grid;
-}
-
-.board--preview {
-  grid-auto-rows: minmax(0, 1fr);
 }
 
 .board .cell {

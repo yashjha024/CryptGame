@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../../App';
 import { dailyTrail } from '../../game/trail';
 import { cellsOf, dailyQuilt } from '../../game/quilt';
@@ -49,7 +49,7 @@ describe('Trail', () => {
     solution.slice(1).forEach((cell, i) => fireEvent.keyDown(grid(), { key: arrow(solution[i], cell) }));
     expect(solvedHeading()).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('cryptic-streak'))).toEqual({ last: DATE, days: 1 });
-    expect(screen.getByRole('link', { name: 'today’s Sudoku' })).toHaveAttribute('href', '/sudoku');
+    expect(screen.getByRole('link', { name: 'today’s Double Up' })).toHaveAttribute('href', '/double-up');
   });
 
   test('can be finished in one drag, which undoes as one move', () => {
@@ -231,14 +231,41 @@ describe('extra puzzles', () => {
   });
 });
 
-test('the homepage lists all five puzzles and shows how far each has got', () => {
-  const { unmount } = open('/trail');
-  click('Hint');
-  unmount();
-  open('/');
-  expect(screen.getAllByRole('link', { name: /^(Play|Continue): / }).map((link) => link.getAttribute('href'))).toEqual([
-    '/sudoku', '/trail', '/quilt', '/double-up', '/sudoku/mini'
-  ]);
-  expect(screen.getByRole('link', { name: 'Continue: Trail' })).toBeInTheDocument();
-  expect(screen.getByText('34 squares to go.')).toBeInTheDocument();
+describe('homepage', () => {
+  const PATHS = ['/trail', '/double-up', '/quilt', '/sudoku', '/sudoku/mini'];
+  const mainButton = (name) => screen.getByRole('link', { name });
+  const playOut = (path) => {
+    const { unmount } = open(path);
+    while (!solvedHeading()) click('Hint');
+    unmount();
+  };
+
+  test('lists all five puzzles and starts with the first', () => {
+    open('/');
+    const links = screen.getAllByRole('listitem').map((item) => within(item).getByRole('link'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(PATHS);
+    expect(mainButton('Play Trail')).toHaveAttribute('href', '/trail');
+  });
+
+  test('offers the started puzzle first, and says how far it has got', () => {
+    const { unmount } = open('/quilt');
+    click('Hint');
+    unmount();
+    open('/');
+    expect(screen.getByRole('link', { name: /^Quilt \d+ squares to go$/ })).toBeInTheDocument();
+    expect(mainButton('Continue Quilt')).toHaveAttribute('href', '/quilt');
+  });
+
+  test('moves on past solved puzzles, then offers extras when all are done', () => {
+    playOut('/trail');
+    const { unmount } = open('/');
+    expect(screen.getByRole('link', { name: 'Trail Solved in 0:00' })).toHaveAttribute('href', '/trail');
+    expect(mainButton('Play Double Up')).toHaveAttribute('href', '/double-up');
+    unmount();
+
+    PATHS.slice(1).forEach(playOut);
+    open('/');
+    expect(screen.getAllByRole('link', { name: /Solved in/ })).toHaveLength(5);
+    expect(mainButton('Play another Trail')).toHaveAttribute('href', '/trail/more');
+  });
 });

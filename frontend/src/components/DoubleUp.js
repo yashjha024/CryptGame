@@ -7,17 +7,6 @@ import useDaily from '../hooks/useDaily';
 const STEPS = { ArrowUp: -SIZE, ArrowDown: SIZE, ArrowLeft: -1, ArrowRight: 1 };
 const WORDS = { [-SIZE]: 'up', [SIZE]: 'down', [-1]: 'left', 1: 'right' };
 
-export function DoubleUpPicture({ board }) {
-  return (
-    <span className={`tiles tiles--preview ${countNumbers(board) === 1 ? 'is-solved' : ''}`} aria-hidden="true">
-      {board.map((value, cell) => (
-        // eslint-disable-next-line react/no-array-index-key
-        <span key={cell} className="tiles__cell">{value > 0 && <span className="tile">{value}</span>}</span>
-      ))}
-    </span>
-  );
-}
-
 export default function DoubleUp({ info, date, ...page }) {
   const [puzzle] = useState(() => loadDoubleUp(date));
   const { start, goal } = puzzle;

@@ -47,7 +47,7 @@ test('solving it shows the time, counts the streak and survives a reload', () =>
   expect(screen.getByRole('heading', { name: 'Solved in 1:05' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Cryptic home' }));
   expect(screen.getByText('You’re on a 1-day streak.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Play more: Sudoku Mini' })).toHaveAttribute('href', '/sudoku/mini/more');
+  expect(screen.getByRole('link', { name: 'Sudoku Mini Solved in 1:05' })).toHaveAttribute('href', '/sudoku/mini');
 });
 
 test('an unfinished puzzle is kept, with its notes, hints and time', () => {
@@ -153,7 +153,7 @@ test('browser Back returns home, and unknown addresses show the homepage', () =>
   window.history.replaceState(null, '', '/nowhere');
   render(<App />);
   expect(screen.getByRole('heading', { level: 1, name: 'Friday’s puzzles' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('link', { name: 'Play: Sudoku' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Sudoku Nine by nine' }));
   expect(window.location.pathname).toBe('/sudoku');
   expect(cells()).toHaveLength(81);
   act(() => {

@@ -18,21 +18,6 @@ function look(givens, values, cell, solved) {
   return givens[cell] ? 'is-given' : values[cell] ? 'is-entry' : '';
 }
 
-/** Picture of a puzzle and how far the player has got. Decorative. */
-export function SudokuPreview({ sizeId, givens, values, solved }) {
-  const size = SIZES[sizeId];
-  return (
-    <span className="board board--preview" style={{ '--n': size.n }} aria-hidden="true">
-      {values.map((value, cell) => (
-        // eslint-disable-next-line react/no-array-index-key
-        <span key={cell} className={`cell ${look(givens, values, cell, solved)}`} data-edge={edges(size, cell)}>
-          {value || ''}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 function describe({ n, cell, value, given, notes, conflict }) {
   const place = `Row ${Math.floor(cell / n) + 1}, column ${(cell % n) + 1}`;
   if (value) return `${place}, ${value}${given ? ', given' : ''}${conflict ? ', repeated' : ''}`;

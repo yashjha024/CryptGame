@@ -56,27 +56,29 @@ test('the disk is a keyboard slider that wraps and reads its message aloud', () 
   expect(disk()).toHaveAttribute('aria-valuenow', '0');
 });
 
-test('the level path shows saved progress, locks the rest, and opens the chosen level', async () => {
+test('the level picker shows saved progress, locks the rest, and opens the chosen level', async () => {
   localStorage.setItem('cipherGameProgress', JSON.stringify({ highestLevel: 3, scores: { 1: 90, 2: 150 }, totalScore: 240 }));
   render(<App />);
-  expect(screen.getByRole('button', { name: 'Level 1, Caesar shift, cleared' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'Level 3, Polybius square, open' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'Level 4, Rail fence, locked' })).toBeDisabled();
-  expect(screen.getAllByRole('button', { name: /^Level \d+,/ })).toHaveLength(15);
+  fireEvent.click(screen.getByRole('button', { name: 'Continue CipherQuest at level 3' }));
+  expect(await screen.findByText('Level 3 of 15')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Level 1, cleared, 90 points' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Level 3' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Level 4, locked' })).toBeDisabled();
+  expect(screen.getAllByRole('button', { name: /^Level \d+/ })).toHaveLength(15);
 
-  expect(screen.getByRole('button', { name: 'Continue at level 3' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Level 2, Caesar shift, cleared' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Level 2, cleared, 150 points' }));
   expect(await screen.findByText('Level 2 of 15')).toBeInTheDocument();
 });
 
 test.each([['corrupt', '{oops'], ['null', 'null'], ['wrong shape', '{"highestLevel":"x","scores":null}']])(
   'unreadable progress (%s) is treated as a new player',
-  (_, saved) => {
+  async (_, saved) => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     localStorage.setItem('cipherGameProgress', saved);
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Play CipherQuest' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Level 2, Caesar shift, locked' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Play CipherQuest' }));
+    await screen.findByText('Level 1 of 15');
+    expect(screen.getByRole('button', { name: 'Level 2, locked' })).toBeDisabled();
     console.error.mockRestore();
   }
 );
@@ -86,14 +88,6 @@ test('a finished campaign offers to start again from level 1', async () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Play CipherQuest again' }));
   expect(await screen.findByText('Level 1 of 15')).toBeInTheDocument();
-});
-
-test('planned games are named but have nothing to press', () => {
-  render(<App />);
-  const section = screen.getByRole('region', { name: 'Planned next' });
-  expect(within(section).getByText('Daily Code')).toBeInTheDocument();
-  expect(within(section).getByText('You can’t play these yet.')).toBeInTheDocument();
-  expect(within(section).queryByRole('button')).not.toBeInTheDocument();
 });
 
 test('theme toggle switches and remembers the theme', () => {
@@ -145,7 +139,7 @@ test('Cipher Lab encrypts and decodes with the real API and shows validation err
 test('opening Cipher Lab from the game returns to the same level', async () => {
   localStorage.setItem('cipherGameProgress', JSON.stringify({ highestLevel: 15, scores: {}, totalScore: 0 }));
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Continue at level 15' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue CipherQuest at level 15' }));
   await screen.findByText('Level 15 of 15');
   fireEvent.click(screen.getByRole('button', { name: 'Level 4' }));
   await screen.findByText('Level 4 of 15');
