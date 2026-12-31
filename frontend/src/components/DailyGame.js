@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Emblem from './Emblems';
 import { Button, Link } from './Shell';
 import { currentStreak, formatTime, hintsText, longDate, resultText, splitId } from '../game/daily';
-import { morePath, nextToPlay } from '../game/dailyGames';
+import { DAILY_GAMES, morePath, stateOf } from '../game/dailyGames';
 
 function ShareButton({ text }) {
   const [message, setMessage] = useState('');
@@ -31,11 +32,37 @@ function ShareButton({ text }) {
   );
 }
 
+/** Today's five games, to see what's left and jump to another. */
+function TodaysGames({ info, day, onNavigate }) {
+  // The game just finished may not be saved yet, but is solved.
+  const states = DAILY_GAMES.map((game) => (game.id === info.id ? 'solved' : stateOf(game.load(day))));
+  const solved = states.filter((state) => state === 'solved').length;
+  return (
+    <nav className="todays" aria-label="Today’s puzzles">
+      <p>{solved === states.length ? 'All five solved today. New ones at midnight.' : `${solved} of ${states.length} solved today`}</p>
+      <ul>
+        {DAILY_GAMES.map((game, i) => (
+          <li key={game.id}>
+            <Link
+              to={game.path}
+              onNavigate={onNavigate}
+              aria-label={`${game.name}, ${states[i]}`}
+              aria-current={game.id === info.id ? 'true' : undefined}
+              title={game.name}
+            >
+              <Emblem game={game.id} state={states[i]} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function Result({ info, date, isToday, daily, onNavigate, onAnother }) {
   const { seconds, hints } = daily;
   const { day, extra } = splitId(date);
   const { days } = extra ? { days: 0 } : currentStreak(day);
-  const next = isToday && nextToPlay(day, info.id)?.info;
   const name = extra ? `${info.name} extra ${extra}` : info.name;
   return (
     <>
@@ -56,17 +83,7 @@ function Result({ info, date, isToday, daily, onNavigate, onAnother }) {
       <ShareButton
         text={resultText({ name, date: day, seconds, hints, url: `${window.location.origin}${info.path}` })}
       />
-      {isToday && (
-        <p className="puzzle__next">
-          {next ? (
-            <>
-              Or try something else: <Link to={next.path} onNavigate={onNavigate}>today’s {next.name}</Link>.
-            </>
-          ) : (
-            'You’ve finished all of today’s puzzles. New daily ones arrive at midnight.'
-          )}
-        </p>
-      )}
+      {isToday && <TodaysGames info={info} day={day} onNavigate={onNavigate} />}
     </>
   );
 }

@@ -60,10 +60,11 @@ export const morePath = (info) => `${info.path}/more`;
 
 export const dailyGame = (id) => DAILY_GAMES.find((game) => game.id === id);
 
+/** 'new', 'started' or 'solved', for a loaded game. */
+export const stateOf = (game) => (game.solved ? 'solved' : game.started ? 'started' : 'new');
+
 /** Today's best game to open: one already started, else the first unsolved. Null when all are done. */
-export function nextToPlay(day, exceptId) {
-  const unsolved = DAILY_GAMES.filter(({ id }) => id !== exceptId)
-    .map((info) => ({ info, game: info.load(day) }))
-    .filter(({ game }) => !game.solved);
+export function nextToPlay(day) {
+  const unsolved = DAILY_GAMES.map((info) => ({ info, game: info.load(day) })).filter(({ game }) => !game.solved);
   return unsolved.find(({ game }) => game.started) || unsolved[0] || null;
 }

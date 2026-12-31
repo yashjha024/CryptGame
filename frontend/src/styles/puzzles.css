@@ -90,17 +90,6 @@
   white-space: pre-line;
 }
 
-.puzzle__result .puzzle__next {
-  margin-top: 24px;
-}
-
-.puzzle__next a {
-  color: var(--violet);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .puzzle__new-day {
   margin-bottom: 24px;
 }
@@ -120,6 +109,36 @@
 
 .tools--three .button {
   padding: 0 8px;
+}
+
+/* Today's five games, after finishing one. */
+.todays {
+  border-top: 1px solid var(--border);
+  margin-top: 28px;
+  padding-top: 6px;
+}
+
+.todays ul {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.todays a {
+  border-radius: 4px;
+  display: block;
+}
+
+.todays a:hover .emblem {
+  transform: translateY(-3px);
+}
+
+.todays .emblem {
+  width: 100%;
+  max-width: 64px;
 }
 
 /* ---------- Trail ---------- */

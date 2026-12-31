@@ -49,7 +49,7 @@ describe('Trail', () => {
     solution.slice(1).forEach((cell, i) => fireEvent.keyDown(grid(), { key: arrow(solution[i], cell) }));
     expect(solvedHeading()).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('cryptic-streak'))).toEqual({ last: DATE, days: 1 });
-    expect(screen.getByRole('link', { name: 'today’s Double Up' })).toHaveAttribute('href', '/double-up');
+    expect(screen.getByRole('link', { name: 'Double Up, new' })).toHaveAttribute('href', '/double-up');
   });
 
   test('can be finished in one drag, which undoes as one move', () => {
@@ -260,10 +260,14 @@ describe('homepage', () => {
     playOut('/trail');
     const { unmount } = open('/');
     expect(screen.getByRole('link', { name: 'Trail Solved in 0:00' })).toHaveAttribute('href', '/trail');
+    expect(screen.getByText(/1 of 5 solved/)).toBeInTheDocument();
     expect(mainButton('Play Double Up')).toHaveAttribute('href', '/double-up');
     unmount();
 
     PATHS.slice(1).forEach(playOut);
+    const { unmount: closeQuilt } = open('/quilt');
+    expect(screen.getByText('All five solved today. New ones at midnight.')).toBeInTheDocument();
+    closeQuilt();
     open('/');
     expect(screen.getAllByRole('link', { name: /Solved in/ })).toHaveLength(5);
     expect(mainButton('Play another Trail')).toHaveAttribute('href', '/trail/more');

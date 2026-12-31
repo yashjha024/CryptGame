@@ -4,7 +4,7 @@ import Emblem from './Emblems';
 import { Link } from './Shell';
 import { shiftLetter } from '../game/cipherGuides';
 import { currentStreak, formatTime, longDate, weekday } from '../game/daily';
-import { DAILY_GAMES, morePath, nextToPlay } from '../game/dailyGames';
+import { DAILY_GAMES, morePath, nextToPlay, stateOf } from '../game/dailyGames';
 import { readProgress } from '../game/progress';
 import useToday from '../hooks/useToday';
 
@@ -24,7 +24,7 @@ function streakText({ days, playedToday }) {
 
 function GameTile({ info, today, onNavigate }) {
   const [game] = useState(() => info.load(today));
-  const state = game.solved ? 'solved' : game.started ? 'started' : 'new';
+  const state = stateOf(game);
   const status = { solved: `Solved in ${formatTime(game.seconds)}`, started: info.left(game), new: info.note }[state];
   return (
     <li>
@@ -54,11 +54,14 @@ function MainButton({ today, onNavigate }) {
 
 function Today({ onNavigate }) {
   const today = useToday();
+  const solved = DAILY_GAMES.filter((info) => info.load(today).solved).length;
   return (
     <section className="daily" aria-labelledby="daily-title">
       <h1 id="daily-title">{weekday(today)}’s puzzles</h1>
       <p className="daily__facts">
-        <span>{longDate(today)}. New ones at midnight.</span> <strong>{streakText(currentStreak(today))}</strong>
+        <span>
+          {longDate(today)}. {solved ? `${solved} of ${DAILY_GAMES.length} solved.` : 'New ones at midnight.'}
+        </span> <strong>{streakText(currentStreak(today))}</strong>
       </p>
       <ul className="daily__games" key={today}>
         {DAILY_GAMES.map((info) => (
