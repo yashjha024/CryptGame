@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PuzzlePage } from './DailyGame';
 import SudokuBoard from './SudokuBoard';
 import { Button } from './Shell';
-import { findConflicts, loadSudoku, nextStep, peersOf, SIZES } from '../game/sudoku';
+import { completedBy, findConflicts, loadSudoku, nextStep, peersOf, SIZES } from '../game/sudoku';
+import { flash, pop, usesKeyboard } from '../hooks/motion';
 import useDaily from '../hooks/useDaily';
 
 const HINT_REASONS = {
@@ -35,10 +36,24 @@ export default function Sudoku({ info, date, ...page }) {
 
   // Ready to type straight away.
   useEffect(() => {
-    if (!puzzle.solved) focusCell(Math.max(0, puzzle.state.values.indexOf(0)));
+    if (!puzzle.solved && usesKeyboard()) focusCell(Math.max(0, puzzle.state.values.indexOf(0)));
   }, [puzzle]);
 
+  // Once a number is on the board it pops, and a finished row, column or box glows.
+  const placed = useRef(null);
+  useEffect(() => {
+    const cell = placed.current;
+    placed.current = null;
+    if (cell === null || !values[cell] || solved) return;
+    const square = (other) => boardRef.current?.querySelector(`[data-cell="${other}"]`);
+    pop(square(cell)?.firstElementChild);
+    new Set(completedBy(sizeId, values, cell)).forEach((other) => {
+      flash(square(other), 45 * Math.max(Math.abs(Math.floor(other / n) - Math.floor(cell / n)), Math.abs((other % n) - (cell % n))));
+    });
+  }, [values, solved, sizeId, n]);
+
   const change = (next, cell) => {
+    placed.current = cell;
     commit(next);
     if (isSolved(next)) {
       // The colour spreads outwards from the last number.

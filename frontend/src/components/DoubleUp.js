@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PuzzlePage, Tools } from './DailyGame';
 import { Button } from './Shell';
 import { areNeighbours, canJoin, countNumbers, finish, isStuck, lastGoodMoves, loadDoubleUp, play, SIZE } from '../game/doubleUp';
+import { buzz, nudge, usesKeyboard } from '../hooks/motion';
 import useDaily from '../hooks/useDaily';
 
 const STEPS = { ArrowUp: -SIZE, ArrowDown: SIZE, ArrowLeft: -1, ArrowRight: 1 };
@@ -22,23 +23,40 @@ export default function DoubleUp({ info, date, ...page }) {
   const [held, setHeld] = useState(null);
   const [focused, setFocused] = useState(() => board.findIndex(Boolean));
   const [offset, setOffset] = useState(null);
-  const [landed, setLanded] = useState(null);
+  // The join being shown: which square slid where, and from how far away.
+  const [slide, setSlide] = useState(null);
+  const smallest = Math.min(...start.filter(Boolean));
+  const warmth = (value) => Math.min(5, Math.log2(value / smallest));
 
   const focusCell = (cell) => boardRef.current?.querySelector(`[data-cell="${cell}"]`)?.focus({ preventScroll: true });
 
   useEffect(() => {
-    if (!puzzle.solved) focusCell(puzzle.start.findIndex(Boolean));
+    if (!puzzle.solved && usesKeyboard()) focusCell(puzzle.start.findIndex(Boolean));
   }, [puzzle]);
 
-  const tryJoin = (from, to) => {
+  const makeMove = (from, to, dropped) => {
+    const across = (from % SIZE) - (to % SIZE);
+    const down = Math.floor(from / SIZE) - Math.floor(to / SIZE);
+    const pitch = (count, px) => `calc(${count} * (100% + var(--gap)) + ${px}px)`;
+    setSlide({
+      to,
+      move: moves.length + 1,
+      value: board[from],
+      start: `translate(${pitch(across, dropped?.x || 0)}, ${pitch(down, dropped?.y || 0)})`
+    });
+    buzz();
+    commit({ moves: [...moves, [from, to]] });
+  };
+
+  const tryJoin = (from, to, dropped) => {
     setHeld(null);
     if (canJoin(board, from, to)) {
       say('');
-      setLanded(to);
       setFocused(to);
-      commit({ moves: [...moves, [from, to]] });
+      makeMove(from, to, dropped);
       return;
     }
+    nudge(boardRef.current?.querySelector(`[data-cell="${from}"] .tile`));
     if (!board[to]) say('Numbers can’t move onto an empty square.');
     else if (!areNeighbours(from, to)) say('Those two aren’t next to each other.');
     else say(`${board[from]} and ${board[to]} don’t match.`);
@@ -88,6 +106,7 @@ export default function DoubleUp({ info, date, ...page }) {
 
   const onPointerUp = (event) => {
     const current = drag.current;
+    const dropped = offset;
     drag.current = null;
     setOffset(null);
     if (!current?.moving) return;
@@ -95,7 +114,7 @@ export default function DoubleUp({ info, date, ...page }) {
     suppressClick.current = true;
     setTimeout(() => { suppressClick.current = false; }, 0);
     const cell = cellAt(event);
-    if (cell !== null && cell !== current.cell) tryJoin(current.cell, cell);
+    if (cell !== null && cell !== current.cell) tryJoin(current.cell, cell, dropped);
   };
 
   const onKeyDown = (event) => {
@@ -133,8 +152,7 @@ export default function DoubleUp({ info, date, ...page }) {
     }
     const [[from, to]] = route;
     say(`That ${board[from]} goes ${WORDS[to - from]}.`);
-    setLanded(to);
-    commit({ moves: [...moves, [from, to]] });
+    makeMove(from, to);
   };
 
   return (
@@ -158,6 +176,7 @@ export default function DoubleUp({ info, date, ...page }) {
         >
           {board.map((value, cell) => {
             const dragging = offset?.cell === cell;
+            const sliding = slide?.to === cell && slide.move === moves.length ? slide : null;
             const place = `Row ${Math.floor(cell / SIZE) + 1}, column ${(cell % SIZE) + 1}`;
             return (
               <button
@@ -172,11 +191,24 @@ export default function DoubleUp({ info, date, ...page }) {
                 onFocus={() => setFocused(cell)}
                 onClick={() => { if (!suppressClick.current) press(cell); }}
               >
+                {sliding && (
+                  // The two old numbers, shown only until they meet.
+                  <React.Fragment key={`join-${sliding.move}`}>
+                    <span className="tile tile--old" data-value={sliding.value} data-warmth={warmth(sliding.value)} />
+                    <span
+                      className="tile tile--old tile--slide"
+                      data-value={sliding.value}
+                      data-warmth={warmth(sliding.value)}
+                      style={{ '--start': sliding.start }}
+                    />
+                  </React.Fragment>
+                )}
                 {value > 0 && (
                   <span
                     // A new key replays the landing movement for each join.
-                    key={`${value}-${landed === cell ? moves.length : ''}`}
-                    className={`tile ${held === cell ? 'is-held' : ''} ${dragging ? 'is-dragging' : ''} ${landed === cell ? 'is-landed' : ''}`}
+                    key={`${value}-${sliding ? sliding.move : ''}`}
+                    className={`tile ${held === cell ? 'is-held' : ''} ${dragging ? 'is-dragging' : ''} ${sliding ? 'is-landed' : ''}`}
+                    data-warmth={warmth(value)}
                     style={dragging ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
                   >
                     {value}

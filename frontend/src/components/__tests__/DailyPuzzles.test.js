@@ -62,6 +62,29 @@ describe('Trail', () => {
     expect(solvedHeading()).toBeInTheDocument();
   });
 
+  test('a drag never rubs out past a number it has reached, but a tap, a new drag or Undo does', () => {
+    open('/trail');
+    const filled = () => Number(grid().getAttribute('aria-label').match(/(\d+) of 36/)[1]);
+    // A number whose next square is a plain one.
+    const name = numbers.findIndex((cell, i) => i > 0 && !numbers.includes(solution[solution.indexOf(cell) + 1])) + 1;
+    const second = solution.indexOf(numbers[name - 1]);
+    const out = solution.slice(0, second + 1);
+    const overshoot = [...out, solution[second + 1]];
+    // Out past it, then all the way back to 1 without lifting.
+    dragOver(grid(), [...overshoot, ...[...out].reverse()], 6);
+    expect(filled()).toBe(second + 1);
+    expect(status()).toContain(`${name} is locked in`);
+
+    dragOver(grid(), [solution[0]], 6);
+    expect(filled()).toBe(1);
+    click('Undo');
+    expect(filled()).toBe(second + 1);
+    dragOver(grid(), [solution[second - 1], solution[second - 2]].filter((cell) => cell !== undefined), 6);
+    expect(filled()).toBeLessThan(second + 1);
+    fireEvent.keyDown(grid(), { key: 'Backspace' });
+    expect(filled()).toBeLessThan(second);
+  });
+
   test('explains a number taken out of order, and an early finish', () => {
     open('/trail');
     pointer(grid(), 'pointerDown', numbers[2], 6);

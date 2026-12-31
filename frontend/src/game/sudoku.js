@@ -130,6 +130,14 @@ export function dailyPuzzle(sizeId, date) {
   return puzzle;
 }
 
+/** Squares of every row, column and box that a number has just completed. */
+export function completedBy(sizeId, grid, cell) {
+  const { n } = SIZES[sizeId];
+  return LAYOUTS[sizeId].units
+    .filter(({ cells }) => cells.includes(cell) && new Set(cells.map((other) => grid[other]).filter(Boolean)).size === n)
+    .flatMap(({ cells }) => cells);
+}
+
 /** Filled squares that repeat a number in their row, column or box. */
 export function findConflicts(sizeId, grid) {
   const conflicts = new Set();

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PuzzlePage, Tools } from './DailyGame';
 import { addPiece, cellsOf, coveredCount, isQuiltSolved, loadQuilt, nextPiece, pieceProblem, samePiece, SIZE } from '../game/quilt';
+import { buzz, nudge, usesKeyboard } from '../hooks/motion';
 import useDaily from '../hooks/useDaily';
 
 const rowOf = (cell) => Math.floor(cell / SIZE);
@@ -8,6 +9,11 @@ const columnOf = (cell) => cell % SIZE;
 const area = ({ row, column, height, width }) => ({
   gridArea: `${row + 1} / ${column + 1} / span ${height} / span ${width}`
 });
+
+const edges = ({ row, column, height, width }) => {
+  const share = (count) => `${(count / SIZE) * 100}%`;
+  return { inset: `${share(row)} ${share(SIZE - column - width)} ${share(SIZE - row - height)} ${share(column)}` };
+};
 
 function between(a, b) {
   const row = Math.min(rowOf(a), rowOf(b));
@@ -19,12 +25,12 @@ function between(a, b) {
 function QuiltPicture({ clues, pieces, solved, draft, cursor }) {
   return (
     <span className={`quilt ${solved ? 'is-solved' : ''}`} aria-hidden="true">
-      {pieces.map((piece) => {
+      {pieces.map((piece, i) => {
         const cells = cellsOf(piece);
         const { cloth } = clues.find((clue) => cells.includes(clue.cell));
-        return <span key={`${piece.row}-${piece.column}`} className="quilt__piece" data-cloth={cloth} style={area(piece)} />;
+        return <span key={`${piece.row}-${piece.column}`} className="quilt__piece" data-cloth={cloth} style={{ ...area(piece), '--i': i }} />;
       })}
-      {draft && <span className="quilt__draft" style={area(draft)} />}
+      {draft && <span className="quilt__draft" style={edges(draft)} />}
       {clues.map(({ cell, size, shape }) => (
         <span key={cell} className="quilt__clue" style={area({ row: rowOf(cell), column: columnOf(cell), height: 1, width: 1 })}>
           <span data-shape={shape}>{size}</span>
@@ -54,7 +60,7 @@ export default function Quilt({ info, date, ...page }) {
   const firstTap = useRef(false);
 
   useEffect(() => {
-    if (!puzzle.solved) boardRef.current?.focus({ preventScroll: true });
+    if (!puzzle.solved && usesKeyboard()) boardRef.current?.focus({ preventScroll: true });
   }, [puzzle]);
 
   const pieceAt = (cell) => pieces.find((piece) => cellsOf(piece).includes(cell));
@@ -64,10 +70,12 @@ export default function Quilt({ info, date, ...page }) {
     setCorner(null);
     const problem = pieceProblem(puzzle, piece);
     if (problem) {
+      nudge(boardRef.current);
       say(problem);
       return;
     }
     say('');
+    buzz();
     commit({ pieces: addPiece(pieces, piece) });
   };
 

@@ -3,6 +3,7 @@ import Emblem from './Emblems';
 import { Button, Link } from './Shell';
 import { currentStreak, formatTime, hintsText, longDate, resultText, splitId } from '../game/daily';
 import { DAILY_GAMES, morePath, stateOf } from '../game/dailyGames';
+import { setMotion, useMotion } from '../hooks/motion';
 
 function ShareButton({ text }) {
   const [message, setMessage] = useState('');
@@ -50,7 +51,7 @@ function TodaysGames({ info, day, onNavigate }) {
               aria-current={game.id === info.id ? 'true' : undefined}
               title={game.name}
             >
-              <Emblem game={game.id} state={states[i]} />
+              <Emblem game={game.id} solved={states[i] === 'solved'} />
             </Link>
           </li>
         ))}
@@ -103,6 +104,7 @@ export function Tools({ daily, onHint, onRestart, canRestart }) {
 export function PuzzlePage({ info, date, isToday, daily, rule, board, children, onNavigate, onPlayToday, onAnother, onKeyDown }) {
   const { solved, seconds } = daily;
   const { day, extra } = splitId(date);
+  const motion = useMotion();
   const resultRef = useRef(null);
   const wasSolved = useRef(solved);
 
@@ -146,6 +148,14 @@ export function PuzzlePage({ info, date, isToday, daily, rule, board, children, 
               <Button variant="text" onClick={onAnother}>Skip to a different one</Button>
             )}
           </>
+        )}
+        {motion === 'off-by-device' && (
+          <p className="puzzle__motion">
+            Animations are off, because this device asks for less motion.{' '}
+            <button type="button" className="button button--text" onClick={() => setMotion(true)}>
+              Turn on animations
+            </button>
+          </p>
         )}
       </div>
     </main>

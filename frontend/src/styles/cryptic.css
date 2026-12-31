@@ -7,6 +7,7 @@
  *
  * Brass: things you press or turn to play. Carbon blue: the key.
  * Violet: solved. The dark theme is the carbon side of the paper.
+ * Each daily game has a colour of its own on top of these.
  */
 
 :root {
@@ -52,6 +53,7 @@ html[data-theme='dark'] body {
   --carbon: #2b4c7e;
   --carbon-ink: #f6f9fa;
   --brass: #c2922e;
+  --logo-brass: #c2922e;
   --brass-light: #d9b05a;
   --brass-ink: #1b1733;
   --danger: #a12d1c;
@@ -76,8 +78,145 @@ html[data-theme='dark'] body {
   --carbon: #9cc0f0;
   --carbon-ink: #18233f;
   --brass: #cf9f3c;
+  --logo-brass: #cf9f3c;
   --brass-light: #e2bd6c;
   --danger: #ffb09c;
+}
+
+/* ---------- A colour for each daily game ---------- */
+
+.app-shell [data-game='trail'],
+.app-shell[data-game='trail'] {
+  --game: #c9185b;
+  --game-ink: #fff;
+  --game-text: #b01250;
+}
+
+.app-shell [data-game='double-up'],
+.app-shell[data-game='double-up'] {
+  --game: #f08a24;
+  --game-ink: #2a1500;
+  --game-text: #a03f00;
+}
+
+.app-shell [data-game='quilt'],
+.app-shell[data-game='quilt'] {
+  --game: #0f7478;
+  --game-ink: #fff;
+  --game-text: #0f7074;
+}
+
+.app-shell [data-game='classic'],
+.app-shell[data-game='classic'] {
+  --game: #1f5fd1;
+  --game-ink: #fff;
+  --game-text: #1b56c0;
+}
+
+.app-shell [data-game='mini'],
+.app-shell[data-game='mini'] {
+  --game: #14803f;
+  --game-ink: #fff;
+  --game-text: #107038;
+}
+
+.app-shell[data-theme='dark'] [data-game='trail'],
+.app-shell[data-theme='dark'][data-game='trail'] {
+  --game: #ff86b3;
+  --game-ink: #2b1630;
+  --game-text: #ff9cc1;
+}
+
+.app-shell[data-theme='dark'] [data-game='double-up'],
+.app-shell[data-theme='dark'][data-game='double-up'] {
+  --game: #ffae4d;
+  --game-ink: #2a1500;
+  --game-text: #ffbb69;
+}
+
+.app-shell[data-theme='dark'] [data-game='quilt'],
+.app-shell[data-theme='dark'][data-game='quilt'] {
+  --game: #62d2d0;
+  --game-ink: #0d2427;
+  --game-text: #7adcda;
+}
+
+.app-shell[data-theme='dark'] [data-game='classic'],
+.app-shell[data-theme='dark'][data-game='classic'] {
+  --game: #8db8ff;
+  --game-ink: #0e1b3b;
+  --game-text: #a3c6ff;
+}
+
+.app-shell[data-theme='dark'] [data-game='mini'],
+.app-shell[data-theme='dark'][data-game='mini'] {
+  --game: #6fdc93;
+  --game-ink: #0b2a1b;
+  --game-text: #87e3a5;
+}
+
+/* On its own page a game tints everything, and its colour does brass's and
+   violet's jobs. */
+.app-shell[data-game='trail'] {
+  --surface: #fff;
+  --canvas: #fbe9f0;
+}
+
+.app-shell[data-game='double-up'] {
+  --surface: #fff;
+  --canvas: #fff1dc;
+}
+
+.app-shell[data-game='quilt'] {
+  --surface: #fff;
+  --canvas: #e4f3f0;
+}
+
+.app-shell[data-game='classic'] {
+  --surface: #fff;
+  --canvas: #e5eefc;
+}
+
+.app-shell[data-game='mini'] {
+  --surface: #fff;
+  --canvas: #e3f4e8;
+}
+
+.app-shell[data-theme='dark'][data-game='trail'] {
+  --canvas: #2b1630;
+  --surface: #42234a;
+}
+
+.app-shell[data-theme='dark'][data-game='double-up'] {
+  --canvas: #2e2016;
+  --surface: #47321f;
+}
+
+.app-shell[data-theme='dark'][data-game='quilt'] {
+  --canvas: #13282d;
+  --surface: #1f3f46;
+}
+
+.app-shell[data-theme='dark'][data-game='classic'] {
+  --canvas: #14234a;
+  --surface: #203567;
+}
+
+.app-shell[data-theme='dark'][data-game='mini'] {
+  --canvas: #112e27;
+  --surface: #1c473b;
+}
+
+.app-shell[data-game] {
+  --surface-2: color-mix(in srgb, var(--game) 16%, var(--canvas));
+  --border: color-mix(in srgb, var(--game) 26%, var(--canvas));
+  --border-strong: color-mix(in srgb, var(--game-text) 45%, var(--muted));
+  --brass: var(--game);
+  --brass-light: color-mix(in srgb, var(--game) 88%, var(--text));
+  --brass-ink: var(--game-ink);
+  --violet: var(--game-text);
+  --game-glow: color-mix(in srgb, var(--game) 45%, transparent);
+  transition: background-color 0.3s;
 }
 
 button,
@@ -142,7 +281,7 @@ button:disabled {
 
 /* On hover the turned C lines up with the outer one: solved. */
 .logo-mark__turned {
-  fill: var(--brass);
+  fill: var(--logo-brass);
   transform-origin: 32px 32px;
   transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
@@ -766,7 +905,7 @@ button:disabled {
   text-underline-offset: 3px;
 }
 
-.dialog .button {
+.dialog .button--secondary {
   margin-top: 22px;
 }
 
@@ -872,12 +1011,11 @@ button:disabled {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation: none !important;
-    scroll-behavior: auto !important;
-    transition: none !important;
-  }
+/* Set in hooks/motion.js from the player's choice or the device's. */
+html[data-motion='off'] *,
+html[data-motion='off'] ::before,
+html[data-motion='off'] ::after {
+  animation: none !important;
+  scroll-behavior: auto !important;
+  transition: none !important;
 }

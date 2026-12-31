@@ -1,5 +1,6 @@
 import React, { forwardRef, useEffect, useRef } from 'react';
 import Icon from './Icon';
+import { setMotion, useMotion } from '../hooks/motion';
 
 export const Button = forwardRef(function Button(
   { children, variant = 'primary', onClick, type = 'button', disabled = false, ...rest },
@@ -100,6 +101,7 @@ export function SiteHeader({ screen, theme, onToggleTheme, onNavigate, onAbout }
 }
 
 export function AboutDialog({ open, onClose }) {
+  const motion = useMotion();
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
 
@@ -156,6 +158,12 @@ export function AboutDialog({ open, onClose }) {
             Yash Jha
           </a>
           .
+        </p>
+        <p>
+          Animations are {motion === 'on' ? 'on' : 'off'}.{' '}
+          <button type="button" className="button button--text" onClick={() => setMotion(motion !== 'on')}>
+            Turn animations {motion === 'on' ? 'off' : 'on'}
+          </button>
         </p>
         <Button variant="secondary" onClick={onClose} ref={closeRef}>
           Close

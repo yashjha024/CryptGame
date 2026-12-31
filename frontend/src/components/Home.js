@@ -29,7 +29,7 @@ function GameTile({ info, today, onNavigate }) {
   return (
     <li>
       <Link to={info.path} onNavigate={onNavigate} className={`tile-link tile-link--${state}`}>
-        <Emblem game={info.id} state={state} />
+        <Emblem game={info.id} solved={game.solved} />
         <span className="tile-link__text">
           <span className="tile-link__name">{info.name}</span> <span className="tile-link__status">{status}</span>
         </span>

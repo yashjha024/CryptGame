@@ -69,7 +69,7 @@ function App() {
   };
 
   return (
-    <div className="app-shell" data-theme={theme}>
+    <div className="app-shell" data-theme={theme} data-game={route.game}>
       <SiteHeader
         screen={screen}
         theme={theme}

@@ -86,53 +86,45 @@
 /* ---------- Emblems ---------- */
 
 .emblem {
-  --mark: var(--text);
-  --on-mark: var(--canvas);
   width: min(100%, 150px);
   height: auto;
   display: block;
+  overflow: visible;
   transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 .tile-link:hover .emblem {
-  transform: translateY(-4px);
+  transform: translateY(-4px) rotate(-1.5deg);
 }
 
-.emblem--started {
-  --mark: var(--brass);
-  --on-mark: var(--brass-ink);
-}
-
-.emblem--solved {
-  --mark: var(--violet);
-}
-
-.emblem__mark {
-  fill: var(--mark);
-}
-
-.emblem__outline {
-  stroke: var(--mark);
-  stroke-width: 4;
-}
-
-.emblem__grid {
-  fill: none;
-  stroke: var(--mark);
-  stroke-width: 2;
+.tile-link:active .emblem {
+  transform: scale(0.97);
 }
 
 .emblem__line {
   fill: none;
-  stroke: var(--mark);
   stroke-linecap: round;
   stroke-width: 20;
 }
 
-.emblem__stop {
-  fill: var(--canvas);
-  stroke: var(--mark);
+.emblem__paper {
+  fill: #fff;
+  stroke: var(--game);
   stroke-width: 4;
+}
+
+.app-shell[data-theme='dark'] .emblem__paper {
+  fill: #213055;
+}
+
+.emblem__game {
+  fill: var(--game);
+}
+
+.emblem__grid {
+  fill: none;
+  stroke: var(--game);
+  stroke-width: 2;
 }
 
 .emblem text {
@@ -141,12 +133,30 @@
   text-anchor: middle;
 }
 
-.emblem__digit {
+.emblem__ink {
   fill: var(--text);
 }
 
-.emblem__on-mark {
-  fill: var(--on-mark);
+.emblem__dark {
+  fill: #1b1733;
+}
+
+.emblem__on-game {
+  fill: var(--game-ink);
+}
+
+.emblem__tick circle {
+  fill: var(--text);
+  stroke: var(--canvas);
+  stroke-width: 5;
+}
+
+.emblem__tick path {
+  fill: none;
+  stroke: var(--canvas);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4.5;
 }
 
 /* ---------- Secret codes ---------- */

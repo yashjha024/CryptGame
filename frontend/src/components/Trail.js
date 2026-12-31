@@ -1,25 +1,85 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PuzzlePage, Tools } from './DailyGame';
 import { canStep, isTrailSolved, loadTrail, SIZE } from '../game/trail';
+import { buzz, nudge, useGlide, usesKeyboard } from '../hooks/motion';
 import useDaily from '../hooks/useDaily';
 
 const rowOf = (cell) => Math.floor(cell / SIZE);
 const columnOf = (cell) => cell % SIZE;
-const points = (path) => path.map((cell) => `${columnOf(cell) + 0.5},${rowOf(cell) + 0.5}`).join(' ');
 const WAYS = { ArrowUp: [-1, 0, 'up'], ArrowDown: [1, 0, 'down'], ArrowLeft: [0, -1, 'left'], ArrowRight: [0, 1, 'right'] };
 const wayTo = (from, to) =>
   Object.values(WAYS).find(([row, column]) => rowOf(from) + row === rowOf(to) && columnOf(from) + column === columnOf(to))[2];
 
+const pointAt = (cells, at) => {
+  const from = cells[Math.floor(at)];
+  const to = cells[Math.ceil(at)];
+  const part = at % 1;
+  const mix = (a, b) => (a + (b - a) * part + 0.5).toFixed(3);
+  return [mix(columnOf(from), columnOf(to)), mix(rowOf(from), rowOf(to))];
+};
+
+/** The line, in one stretch per number reached. It glides, so it draws itself outside React. */
+function TrailLine({ numbers, path, solved, glideRef }) {
+  const stretches = useRef([]);
+  const tip = useRef(null);
+  const glide = useGlide((cells, length) => {
+    const stops = numbers.map((cell) => cells.indexOf(cell)).filter((at) => at !== -1 && at <= length);
+    stretches.current.forEach((line, i) => {
+      if (!line) return;
+      const from = stops[i];
+      if (from === undefined) {
+        line.setAttribute('points', '');
+        return;
+      }
+      const to = stops[i + 1] ?? length;
+      const points = [pointAt(cells, from)];
+      for (let at = from + 1; at < to; at++) points.push(pointAt(cells, at));
+      points.push(pointAt(cells, to));
+      line.setAttribute('points', points.join(' '));
+    });
+    const [x, y] = pointAt(cells, length);
+    tip.current?.setAttribute('transform', `translate(${x} ${y})`);
+    tip.current?.setAttribute('data-stretch', stops.length - 1);
+  });
+  if (glideRef) glideRef.current = glide;
+
+  useLayoutEffect(() => glide.to(path), [glide, path]);
+
+  return (
+    <>
+      {numbers.slice(1).map((cell, i) => (
+        <polyline key={cell} className="trail__line" data-stretch={i} ref={(line) => { stretches.current[i] = line; }} />
+      ))}
+      <g ref={tip} className={`trail__tip ${solved ? 'is-done' : ''}`}><circle r="0.36" /></g>
+    </>
+  );
+}
+
 /** The grid, walls, line and numbers. */
-function TrailPicture({ numbers, walls, path, solved }) {
-  const head = path[path.length - 1];
+function TrailPicture({ numbers, walls, path, solved, glideRef }) {
+  const reached = numbers.filter((cell) => path.includes(cell)).length;
+  let stretch = -1;
   return (
     <svg className={`trail ${solved ? 'is-solved' : ''}`} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+      {path.map((cell, i) => {
+        if (numbers.includes(cell)) stretch += 1;
+        return (
+          <rect
+            key={cell}
+            className="trail__filled"
+            data-stretch={Math.min(stretch, numbers.length - 2)}
+            style={{ '--i': i }}
+            x={columnOf(cell)}
+            y={rowOf(cell)}
+            width="1"
+            height="1"
+          />
+        );
+      })}
       {Array.from({ length: SIZE - 1 }, (_, i) => (
         <path key={i} className="trail__grid" d={`M${i + 1} 0V${SIZE}M0 ${i + 1}H${SIZE}`} />
       ))}
-      <polyline className="trail__line" points={points(path.length > 1 ? path : [head, head])} />
-      {!solved && <circle className="trail__head" cx={columnOf(head) + 0.5} cy={rowOf(head) + 0.5} r="0.42" />}
+      <TrailLine numbers={numbers} path={path} solved={solved} glideRef={glideRef} />
       {[...walls].map((key) => {
         const [a, b] = key.split('-').map(Number);
         const row = rowOf(b);
@@ -28,8 +88,10 @@ function TrailPicture({ numbers, walls, path, solved }) {
       })}
       {numbers.map((cell, i) => (
         <g key={cell} transform={`translate(${columnOf(cell) + 0.5} ${rowOf(cell) + 0.5})`}>
-          <circle className="trail__stop" r="0.31" />
-          <text className="trail__number" y="0.125">{i + 1}</text>
+          <g className={`trail__stop ${i < reached ? 'is-locked' : ''}`}>
+            <circle r="0.31" />
+            <text y="0.125">{i + 1}</text>
+          </g>
         </g>
       ))}
     </svg>
@@ -57,18 +119,25 @@ export default function Trail({ info, date, ...page }) {
   const { path } = state;
   const boardRef = useRef(null);
   const drag = useRef(null);
+  const glideRef = useRef(null);
   const last = numbers.length;
 
   useEffect(() => {
-    if (!puzzle.solved) boardRef.current?.focus({ preventScroll: true });
+    if (!puzzle.solved && usesKeyboard()) boardRef.current?.focus({ preventScroll: true });
   }, [puzzle]);
 
+  /** Where the last number reached sits along the line. A drag never rubs out past it. */
+  const lockedAt = (current) => current.reduce((at, cell, i) => (numbers.includes(cell) ? i : at), 0);
+
   /** Moves the line to a square: back along itself, or onwards. True if it moved. */
-  const moveTo = (cell, options) => {
+  const moveTo = (cell, { dragging = false, ...options } = {}) => {
     const current = latest.current.path;
-    const at = current.indexOf(cell);
-    if (at === current.length - 1) return false;
-    if (at !== -1) {
+    const found = current.indexOf(cell);
+    if (found !== -1) {
+      const lock = dragging ? lockedAt(current) : 0;
+      const at = Math.max(found, lock);
+      if (found < lock && lock > 0) say(`${numbers.indexOf(current[lock]) + 1} is locked in. To go back further, lift and tap an earlier square.`);
+      if (at === current.length - 1) return false;
       commit({ path: current.slice(0, at + 1) }, options);
       return true;
     }
@@ -78,11 +147,16 @@ export default function Trail({ info, date, ...page }) {
       next = [...next, step];
     }
     if (next === current) return false;
+    if (lockedAt(next) > lockedAt(current)) {
+      buzz();
+      say('');
+    }
     commit({ path: next }, options);
     return true;
   };
 
-  const explain = (cell) => {
+  const refuse = (cell) => {
+    nudge(boardRef.current);
     const number = numbers.indexOf(cell);
     const reached = path.filter((other) => numbers.includes(other)).length;
     if (number > reached) say(`Go through ${reached + 1} before ${number + 1}.`);
@@ -90,34 +164,60 @@ export default function Trail({ info, date, ...page }) {
     else say('The line can’t go that way.');
   };
 
-  const cellAt = (event) => {
-    const box = boardRef.current.getBoundingClientRect();
-    const column = Math.floor(((event.clientX - box.left) / box.width) * SIZE);
-    const row = Math.floor(((event.clientY - box.top) / box.height) * SIZE);
-    return row >= 0 && column >= 0 && row < SIZE && column < SIZE ? row * SIZE + column : null;
+  /** Where a pointer is, in squares, using the board's place when the press began. */
+  const spotAt = (event, box) => ({
+    x: ((event.clientX - box.left) / box.width) * SIZE,
+    y: ((event.clientY - box.top) / box.height) * SIZE
+  });
+  const cellAt = ({ x, y }) =>
+    x >= 0 && y >= 0 && x < SIZE && y < SIZE ? Math.floor(y) * SIZE + Math.floor(x) : null;
+
+  /** Lets the tip lean towards the pointer between squares, so it stays under the finger. */
+  const lean = ({ x, y }) => {
+    const current = latest.current.path;
+    const end = current[current.length - 1];
+    const dx = x - columnOf(end) - 0.5;
+    const dy = y - rowOf(end) - 0.5;
+    const sideways = Math.abs(dx) > Math.abs(dy);
+    const column = columnOf(end) + (sideways ? Math.sign(dx) : 0);
+    const row = rowOf(end) + (sideways ? 0 : Math.sign(dy));
+    const far = Math.min(0.5, Math.abs(sideways ? dx : dy));
+    const cell = row * SIZE + column;
+    const inside = row >= 0 && column >= 0 && row < SIZE && column < SIZE;
+    if (inside && canStep(puzzle, current, cell)) glideRef.current.to([...current, cell], current.length - 1 + far);
+    else if (inside && cell === current[current.length - 2] && lockedAt(current) < current.length - 1) {
+      glideRef.current.to(current, current.length - 1 - far);
+    } else glideRef.current.to(current);
   };
 
   const onPointerDown = (event) => {
     if (solved || event.button > 0) return;
-    const cell = cellAt(event);
+    const box = boardRef.current.getBoundingClientRect();
+    const cell = cellAt(spotAt(event, box));
     if (cell === null) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     say('');
     const moved = moveTo(cell);
-    if (!moved && !path.includes(cell)) explain(cell);
+    if (!moved && !path.includes(cell)) refuse(cell);
     // The first square of a drag starts a new move; the rest belong to it.
-    drag.current = { moved, cell };
+    drag.current = { moved, cell, box };
   };
 
   const onPointerMove = (event) => {
     if (!drag.current || isTrailSolved(latest.current)) return;
-    const cell = cellAt(event);
-    if (cell === null || cell === drag.current.cell) return;
-    const moved = moveTo(cell, { sameMove: drag.current.moved });
-    drag.current = { moved: drag.current.moved || moved, cell };
+    const spot = spotAt(event, drag.current.box);
+    const cell = cellAt(spot);
+    if (cell !== null && cell !== drag.current.cell) {
+      const moved = moveTo(cell, { dragging: true, sameMove: drag.current.moved });
+      drag.current = { ...drag.current, moved: drag.current.moved || moved, cell };
+    }
+    lean(spot);
   };
 
-  const onPointerUp = () => { drag.current = null; };
+  const onPointerUp = () => {
+    drag.current = null;
+    glideRef.current.to(latest.current.path);
+  };
 
   const onKeyDown = (event) => {
     if (solved || event.altKey) return;
@@ -137,7 +237,7 @@ export default function Trail({ info, date, ...page }) {
         const at = path.indexOf(cell);
         if (at !== -1 && at !== path.length - 2) say('The line has already been there.');
         else if (moveTo(cell)) say('');
-        else explain(cell);
+        else refuse(cell);
       }
     } else return;
     event.preventDefault();
@@ -182,7 +282,7 @@ export default function Trail({ info, date, ...page }) {
             onPointerCancel={onPointerUp}
             onKeyDown={onKeyDown}
           >
-            <TrailPicture numbers={numbers} walls={walls} path={path} solved={solved} />
+            <TrailPicture numbers={numbers} walls={walls} path={path} solved={solved} glideRef={glideRef} />
           </div>
           <p id="trail-map" className="visually-hidden">
             {numbers.map((cell, i) => `${i + 1} is at ${place(cell)}`).join('; ')}. Walls between: {wallText || 'none'}.
@@ -190,7 +290,7 @@ export default function Trail({ info, date, ...page }) {
         </>
       }
     >
-      <p className="puzzle__how">Drag from the end of the line, tap a square, or use the arrow keys. Go back over the line to rub it out.</p>
+      <p className="puzzle__how">Drag from the end of the line, tap a square, or use the arrow keys. Go back over the line to rub it out. Each number you reach locks in; tap an earlier square to go back past it.</p>
       <Tools
         daily={daily}
         onHint={hint}

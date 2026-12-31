@@ -1,8 +1,8 @@
 /*
  * Sudoku: the board and number keys.
  * The page around it is in puzzles.css.
- * Printed numbers are ink. Yours are copying pencil, and the whole board turns
- * violet once it is solved.
+ * Printed numbers are ink. Yours are in the game's colour, and so is the whole
+ * board once it is solved.
  */
 
 .board {
@@ -68,16 +68,16 @@
 }
 
 .board .cell.is-entry {
-  color: var(--pencil);
+  color: var(--game-text);
   font-variation-settings: 'wdth' 82, 'wght' 500;
 }
 
 .board .cell.is-peer {
-  background: var(--canvas);
+  background: color-mix(in srgb, var(--game) 10%, var(--surface));
 }
 
 .board .cell.is-match {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--game) 26%, var(--surface));
   color: var(--text);
 }
 

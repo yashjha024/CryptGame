@@ -1,7 +1,6 @@
 /*
  * The page every daily puzzle shares, then Trail, Quilt and Double Up.
- * Sudoku's board is in sudoku.css. As everywhere: brass is what you move,
- * pencil grey is work in progress, violet is solved.
+ * Sudoku's board is in sudoku.css. Each game's own colour comes from cryptic.css.
  */
 
 /* ---------- Puzzle page ---------- */
@@ -111,6 +110,16 @@
   padding: 0 8px;
 }
 
+.puzzle__motion {
+  color: var(--muted);
+  margin-top: 20px;
+  font-size: 16px;
+}
+
+.puzzle__motion .button {
+  padding: 0;
+}
+
 /* Today's five games, after finishing one. */
 .todays {
   border-top: 1px solid var(--border);
@@ -180,14 +189,57 @@
 
 .trail__line {
   fill: none;
-  stroke: var(--brass);
+  stroke: var(--stretch);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 0.5;
 }
 
-.trail__head {
-  fill: var(--brass);
+.trail__tip circle {
+  fill: var(--stretch);
+  transition: r 0.3s;
+}
+
+.trail__tip.is-done circle {
+  r: 0.25px;
+}
+
+.trail__filled {
+  fill: var(--stretch);
+  opacity: 0.17;
+}
+
+/* The line changes shade at every number it reaches. */
+.trail [data-stretch='0'] {
+  --stretch: #e0245e;
+}
+
+.trail [data-stretch='1'] {
+  --stretch: #d52a7d;
+}
+
+.trail [data-stretch='2'] {
+  --stretch: #c43199;
+}
+
+.trail [data-stretch='3'] {
+  --stretch: #ae39b1;
+}
+
+.trail [data-stretch='4'] {
+  --stretch: #9641c5;
+}
+
+.trail [data-stretch='5'] {
+  --stretch: #7d49d4;
+}
+
+.trail [data-stretch='6'] {
+  --stretch: #6650df;
+}
+
+.trail [data-stretch='7'] {
+  --stretch: #6650df;
 }
 
 .trail__wall {
@@ -196,11 +248,11 @@
   stroke-width: 0.11;
 }
 
-.trail__stop {
+.trail__stop circle {
   fill: var(--text);
 }
 
-.trail__number {
+.trail__stop text {
   fill: var(--canvas);
   font-family: Anybody, sans-serif;
   font-size: 0.36px;
@@ -208,15 +260,38 @@
   text-anchor: middle;
 }
 
-.trail.is-solved .trail__line {
-  stroke: var(--violet);
-  transition: stroke 0.6s;
+/* Reached: the number clicks in, dark on white. */
+.trail__stop.is-locked {
+  animation: lock-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.trail__stop.is-locked circle {
+  fill: #fff;
+}
+
+.trail__stop.is-locked text {
+  fill: #1b1733;
+}
+
+@keyframes lock-in {
+  35% {
+    transform: scale(1.38);
+  }
+}
+
+.trail.is-solved .trail__filled {
+  animation: ripple 0.7s calc(var(--i) * 16ms) ease-out;
+}
+
+@keyframes ripple {
+  35% {
+    opacity: 0.7;
+  }
 }
 
 /* ---------- Quilt ---------- */
 
 .quilt {
-  --thread: var(--pencil);
   background:
     repeating-linear-gradient(to right, transparent 0 calc(100% / 6 - 1px), var(--border) calc(100% / 6 - 1px) calc(100% / 6)),
     repeating-linear-gradient(to bottom, transparent 0 calc(100% / 6 - 1px), var(--border) calc(100% / 6 - 1px) calc(100% / 6));
@@ -226,18 +301,61 @@
   display: grid;
 }
 
-.quilt.is-solved {
-  --thread: var(--violet);
+/* Six cloths; pieces that touch never share one. Each has its own weave too, so
+   they differ without colour. */
+.quilt__piece {
+  --weave: color-mix(in srgb, var(--cloth) 70%, #1b1733);
+  background-color: var(--cloth);
+  border: 2px solid var(--weave);
+  border-radius: 5px;
+  margin: 2px;
+  animation: settle 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-/* Six cloths; pieces that touch never share one, so they differ without colour. */
-.quilt__piece {
-  --weave: color-mix(in srgb, var(--thread) 42%, transparent);
-  background-color: color-mix(in srgb, var(--thread) 16%, var(--surface));
-  border: 2px solid var(--thread);
-  border-radius: 3px;
-  margin: 2px;
-  transition: background-color 0.6s, border-color 0.6s;
+@keyframes settle {
+  from {
+    opacity: 0.5;
+    transform: scale(0.93);
+  }
+
+  55% {
+    transform: scale(1.025);
+  }
+}
+
+.quilt.is-solved .quilt__piece {
+  animation: billow 0.6s calc(var(--i) * 60ms) cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes billow {
+  35% {
+    filter: brightness(1.18);
+    transform: scale(1.05);
+  }
+}
+
+.quilt__piece[data-cloth='0'] {
+  --cloth: #f27a5e;
+}
+
+.quilt__piece[data-cloth='1'] {
+  --cloth: #f3bf45;
+}
+
+.quilt__piece[data-cloth='2'] {
+  --cloth: #62b877;
+}
+
+.quilt__piece[data-cloth='3'] {
+  --cloth: #55a5de;
+}
+
+.quilt__piece[data-cloth='4'] {
+  --cloth: #8653c0;
+}
+
+.quilt__piece[data-cloth='5'] {
+  --cloth: #ea86b1;
 }
 
 .quilt__piece[data-cloth='1'] {
@@ -263,15 +381,19 @@
   background-image: repeating-linear-gradient(-45deg, var(--weave) 0 4px, transparent 4px 12px);
 }
 
+/* Placed by edges, not grid cells, so it can stretch smoothly under a drag. */
 .quilt__draft {
-  background: color-mix(in srgb, var(--brass) 40%, transparent);
-  border: 3px solid var(--brass);
-  border-radius: 3px;
-  margin: 1px;
+  background: color-mix(in srgb, var(--game) 30%, transparent);
+  border: 3px solid var(--game);
+  border-radius: 6px;
+  position: absolute;
+  transition: inset 0.11s cubic-bezier(0.2, 0.9, 0.3, 1);
+  z-index: 1;
 }
 
 .quilt__clue {
   place-items: center;
+  z-index: 2;
   display: grid;
 }
 
@@ -367,54 +489,125 @@
 .tiles__cell {
   background: var(--surface-2);
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   min-width: 0;
   min-height: 0;
   padding: 0;
   display: block;
+  position: relative;
 }
 
 .tile {
-  background: var(--brass);
-  border-radius: 6px;
-  color: var(--brass-ink);
+  background: var(--warm);
+  border-radius: 8px;
+  color: var(--warm-ink);
   place-items: center;
-  width: 100%;
-  height: 100%;
   font-family: Anybody, sans-serif;
   font-size: calc(var(--board) * 0.1);
   font-variation-settings: 'wdth' 95, 'wght' 750;
   line-height: 1;
   display: grid;
+  position: absolute;
+  inset: 0;
+  transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-.tiles__cell:hover .tile {
-  background: var(--brass-light);
+/* Numbers warm up as they grow. */
+.tile[data-warmth='0'] {
+  --warm: #ffd94f;
+  --warm-ink: #2a1500;
+}
+
+.tile[data-warmth='1'] {
+  --warm: #ffc043;
+  --warm-ink: #2a1500;
+}
+
+.tile[data-warmth='2'] {
+  --warm: #ffa03c;
+  --warm-ink: #2a1500;
+}
+
+.tile[data-warmth='3'] {
+  --warm: #fb7f45;
+  --warm-ink: #2a1500;
+}
+
+.tile[data-warmth='4'] {
+  --warm: #f0604f;
+  --warm-ink: #2a0a08;
+}
+
+.tile[data-warmth='5'] {
+  --warm: #c92653;
+  --warm-ink: #fff;
+}
+
+.tiles__cell:hover .tile:not(.tile--old) {
+  filter: brightness(1.05);
 }
 
 .tile.is-held {
-  background: var(--brass-light);
-  box-shadow: inset 0 0 0 4px var(--brass-ink);
+  box-shadow: inset 0 0 0 4px var(--warm-ink);
+  transform: scale(1.05);
 }
 
 .tile.is-dragging {
-  position: relative;
+  box-shadow: 0 10px 22px -8px #0008;
+  transition: none;
+  z-index: 3;
+}
+
+/* A join: one number slides over, both vanish as they meet, the total pops up. */
+.tile--old {
+  visibility: hidden;
+  z-index: 1;
+  animation: until-met 0.13s linear;
+}
+
+.tile--old::after {
+  content: attr(data-value);
+}
+
+.tile--slide {
   z-index: 2;
+  animation: slide-over 0.13s cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 .tile.is-landed {
-  animation: land 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: land 0.26s 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes until-met {
+  0%,
+  100% {
+    visibility: visible;
+  }
+}
+
+@keyframes slide-over {
+  from {
+    transform: var(--start);
+    visibility: visible;
+  }
+
+  to {
+    visibility: visible;
+  }
 }
 
 @keyframes land {
   from {
-    transform: scale(0.8);
+    transform: scale(0.9);
+  }
+
+  45% {
+    transform: scale(1.13);
   }
 }
 
-.tiles.is-solved .tile {
-  background: var(--violet);
-  color: var(--surface);
+.tiles.is-solved .tile.is-landed {
+  animation-duration: 0.7s;
 }
 
 @media (max-width: 860px) {
